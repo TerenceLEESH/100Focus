@@ -56,7 +56,7 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
                 child: PixelBrand(),
               ),
               const Spacer(flex: 2),
-              const PixelMan(size: 110, pose: PixelManPose.run),
+              const PixelMan(size: 110),
               const SizedBox(height: 18),
               FadeTransition(
                 opacity: Tween(begin: 0.35, end: 1.0).animate(
