@@ -4,7 +4,7 @@ Hard-commitment focus sessions for **iOS + Android** (fold-aware). Incoming phon
 
 **Package name:** `com.hundredfocus.app`  
 **Dart package:** `hundred_focus`  
-**MVP milestone:** M3 — Android hybrid blockers (Usage Access + Fibonacci reminders)
+**MVP milestone:** M3 — Android hybrid blockers (home pull-back + app reminders)
 
 ## Product promise (honest)
 
@@ -13,7 +13,7 @@ Third-party apps **cannot** true PIN-lock the OS. 100Focus ships the strongest p
 - No primary “Give up” control
 - Multi-step emergency exit (confirm → wait → type phrase)
 - Broken sessions logged honestly
-- Android: Usage Access times distraction and fires Fibonacci away reminders (5→3→2→1→1 min; dialer exempt)
+- Android: Usage Access — home/launcher pulls you back; other apps get Fibonacci reminders (5→3→2→1→1 min); dialer exempt
 
 Known OS escape hatches remain: revoke Usage Access / special access, force-stop, uninstall, reboot, Safe Mode, OEM power menus, etc. See in-app shield setup + onboarding.
 
@@ -26,7 +26,8 @@ Known OS escape hatches remain: revoke Usage Access / special access, force-stop
 | Android hardness | Hybrid (Play-safer) — not Accessibility-primary, not Samsung-only |
 | Calls | Allowed (dialer package exempt) |
 | Messages / SMS | Silent (DND priority when policy access granted) |
-| FaceTime / other chat | Counted as distraction; Fibonacci reminders |
+| Home / launcher | Pull 100Focus back |
+| Other apps / chat | Fibonacci reminders (tap to return) |
 
 ## Run locally
 
@@ -60,8 +61,8 @@ flutter test
 
 ### M3 — Android hybrid blockers
 - MethodChannel `com.hundredfocus.app/android_lock`
-- Foreground `FocusMonitorService` using Usage Access; Fibonacci away reminders **5 → 3 → 2 → 1 → 1** min (at 5 / 8 / 10 / 11 / 12 min away); tap to return
-- Asks for notification permission; in-app **GET BACK TO FOCUS** banner when you open a reminder
+- Foreground `FocusMonitorService` using Usage Access: **home → pull back**; **other apps → Fibonacci reminders** (5→3→2→1→1); dialer exempt
+- Asks for notification permission; in-app **GET BACK TO FOCUS** banner on return
 - Default dialer / phone stack exemption for incoming calls
 - Optional DND priority filter (Messages quieter when policy access granted)
 - Multi-window awareness (warn; shields stay OS-wide)

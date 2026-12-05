@@ -1,12 +1,14 @@
 package com.hundredfocus.app.lock
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.telecom.TelecomManager
 
 /**
  * Packages allowed to stay in the foreground during a Commit session.
  * Default dialer / phone stack is exempt so incoming calls can ring through.
+ * Home launchers are NOT allowlisted — they trigger an immediate pull-back.
  */
 object ShieldAllowlist {
     fun allowedPackages(context: Context): Set<String> {
@@ -30,6 +32,7 @@ object ShieldAllowlist {
         )
 
         // Always allow system UI / permission controllers so settings aren't bricked mid-grant.
+        // Note: home launchers are intentionally excluded (see [isHomeLauncher]).
         allowed.addAll(
             listOf(
                 "com.android.systemui",
@@ -44,6 +47,32 @@ object ShieldAllowlist {
         )
 
         return allowed.filter { packageExists(context, it) }.toSet()
+    }
+
+    /**
+     * True if [pkg] is a home/launcher screen (One UI, Pixel, etc.).
+     * Leaving Commit for home should pull 100Focus back immediately.
+     */
+    fun isHomeLauncher(context: Context, pkg: String): Boolean {
+        if (pkg == context.packageName) return false
+        return try {
+            val pm = context.packageManager
+            val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            val defaultHome = pm.resolveActivity(
+                homeIntent,
+                PackageManager.MATCH_DEFAULT_ONLY,
+            )?.activityInfo?.packageName
+            if (defaultHome != null && defaultHome == pkg) return true
+
+            @Suppress("DEPRECATION")
+            val homes = pm.queryIntentActivities(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            if (homes.any { it.activityInfo.packageName == pkg }) return true
+
+            // OEM fallbacks if resolve/query misses (rare).
+            pkg in KNOWN_LAUNCHERS
+        } catch (_: Exception) {
+            pkg in KNOWN_LAUNCHERS
+        }
     }
 
     fun resolveDialerPackage(context: Context): String? {
@@ -62,4 +91,25 @@ object ShieldAllowlist {
             false
         }
     }
+
+    private val KNOWN_LAUNCHERS = setOf(
+        "com.sec.android.app.launcher", // Samsung One UI
+        "com.google.android.apps.nexuslauncher",
+        "com.android.launcher",
+        "com.android.launcher3",
+        "com.android.launcher2",
+        "com.miui.home",
+        "com.huawei.android.launcher",
+        "com.oppo.launcher",
+        "com.bbk.launcher2",
+        "com.vivo.launcher",
+        "com.oneplus.launcher",
+        "net.oneplus.launcher",
+        "com.motorola.launcher3",
+        "com.sonyericsson.home",
+        "com.asus.launcher",
+        "com.teslacoilsw.launcher", // Nova
+        "com.microsoft.launcher",
+        "com.actionlauncher.playstore",
+    )
 }

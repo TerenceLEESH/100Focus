@@ -23,18 +23,21 @@ import com.hundredfocus.app.MainActivity
 import com.hundredfocus.app.R
 
 /**
- * Foreground monitor: while a Commit session is armed, track time spent in
- * non-allowlisted apps and fire Fibonacci-spaced reminder notifications
- * (5 → 3 → 2 → 1 → 1 minutes). Tap opens 100Focus; no instant auto pull-back.
+ * Foreground monitor while a Commit session is armed:
+ * - Home / launcher → pull 100Focus back immediately
+ * - Other distraction apps → Fibonacci reminders (5→3→2→1→1 min); tap to return
+ * - Dialer / phone stack stay exempt for incoming calls
  */
 class FocusMonitorService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var allow = emptySet<String>()
 
-    /** Accumulated distraction ms while away (paused on allowlisted apps). */
+    /** Accumulated distraction ms in *other apps* (not home). */
     private var distractedAccumMs = 0L
     private var runningSinceMs: Long? = null
     private var nextReminderIndex = 0
+    private var lastHomePullMs = 0L
+    private var pendingHomePull: Runnable? = null
 
     private val tick = object : Runnable {
         override fun run() {
@@ -67,6 +70,8 @@ class FocusMonitorService : Service() {
     }
 
     override fun onDestroy() {
+        pendingHomePull?.let { handler.removeCallbacks(it) }
+        pendingHomePull = null
         handler.removeCallbacks(tick)
         super.onDestroy()
     }
@@ -85,7 +90,7 @@ class FocusMonitorService : Service() {
         )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_MONITOR)
             .setContentTitle("100Focus session armed")
-            .setContentText("Away reminders: 5 → 3 → 2 → 1 → 1 min. Incoming calls OK.")
+            .setContentText("Home → pull back. Other apps → reminders. Calls OK.")
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentIntent(launch)
             .setOngoing(true)
@@ -111,14 +116,20 @@ class FocusMonitorService : Service() {
 
         when {
             fg == packageName -> {
-                // Back in 100Focus — reset the Fibonacci series.
+                // Back in 100Focus — reset away-app Fibonacci clock.
                 resetDistractionClock()
             }
             fg in allow -> {
                 // Dialer / SystemUI / settings: pause without resetting.
                 pauseDistractionSegment(now)
             }
+            ShieldAllowlist.isHomeLauncher(this, fg) -> {
+                // Swiped to home — bring Commit back. Don't run Fibonacci here.
+                pauseDistractionSegment(now)
+                pullBackFromHome()
+            }
             else -> {
+                // Another app — Fibonacci reminder schedule only (no auto pull-back).
                 if (runningSinceMs == null) {
                     runningSinceMs = now
                 }
@@ -131,15 +142,53 @@ class FocusMonitorService : Service() {
                     val gapMin = REMINDER_GAPS_MIN[nextReminderIndex]
                     val totalMin = REMINDER_CUMULATIVE_MS[nextReminderIndex] / 60_000L
                     postDistractionNudge(
-                        fromPackage = fg,
                         step = step,
                         gapMinutes = gapMin,
                         totalMinutes = totalMin.toInt(),
+                        fromPackage = fg,
                     )
                     nextReminderIndex++
                 }
             }
         }
+    }
+
+    private fun pullBackFromHome() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastHomePullMs < HOME_PULL_COOLDOWN_MS) return
+        lastHomePullMs = now
+
+        pendingHomePull?.let { handler.removeCallbacks(it) }
+        val task = Runnable {
+            pendingHomePull = null
+            val still = currentForegroundPackage()
+            if (still == packageName) {
+                FocusShieldPlugin.emitPulledBack("home")
+                return@Runnable
+            }
+            // Only pull if still on home (or unknown); if they opened another
+            // app, let the Fibonacci path handle it.
+            if (still != null &&
+                still != packageName &&
+                still !in allow &&
+                !ShieldAllowlist.isHomeLauncher(this, still)
+            ) {
+                return@Runnable
+            }
+            val intent = Intent(this, MainActivity::class.java).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                )
+                putExtra(EXTRA_PULLED_BACK, true)
+                putExtra(EXTRA_FROM_PACKAGE, "home")
+            }
+            startActivity(intent)
+        }
+        pendingHomePull = task
+        // Tiny delay so the home transition settles before we reclaim focus.
+        handler.postDelayed(task, HOME_PULL_DELAY_MS)
     }
 
     private fun pauseDistractionSegment(now: Long) {
@@ -155,10 +204,10 @@ class FocusMonitorService : Service() {
     }
 
     private fun postDistractionNudge(
-        fromPackage: String,
         step: Int,
         gapMinutes: Int,
         totalMinutes: Int,
+        fromPackage: String,
     ) {
         ensureChannels()
         if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
@@ -251,7 +300,7 @@ class FocusMonitorService : Service() {
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description =
-                    "Fibonacci away reminders (5→3→2→1→1 min) during a Commit session"
+                    "Fibonacci reminders when you open other apps during Commit"
                 enableVibration(true)
                 enableLights(true)
                 setSound(
@@ -268,6 +317,8 @@ class FocusMonitorService : Service() {
     }
 
     private fun stopSelfSafely() {
+        pendingHomePull?.let { handler.removeCallbacks(it) }
+        pendingHomePull = null
         handler.removeCallbacks(tick)
         resetDistractionClock()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -293,6 +344,8 @@ class FocusMonitorService : Service() {
         private const val NOTIF_MONITOR_ID = 1001
         private const val NOTIF_NUDGE_ID_BASE = 1100
         private const val POLL_MS = 900L
+        private const val HOME_PULL_DELAY_MS = 350L
+        private const val HOME_PULL_COOLDOWN_MS = 1500L
 
         /** Gaps between reminders: 5 → 3 → 2 → 1 → 1 minutes. */
         private val REMINDER_GAPS_MIN = intArrayOf(5, 3, 2, 1, 1)

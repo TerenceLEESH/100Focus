@@ -80,7 +80,7 @@ class _AndroidShieldSetupScreenState extends State<AndroidShieldSetupScreen>
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Hybrid / Play-safer path. Usage Access watches distraction apps. Away reminders fire on a Fibonacci schedule: 5 → 3 → 2 → 1 → 1 minutes (at 5 / 8 / 10 / 11 / 12 min away). Tap a reminder to return. Incoming calls stay allowed via dialer exemption.',
+                    'Hybrid / Play-safer path. Home / launcher → pulls you back to 100Focus. Other apps → Fibonacci reminders (5 → 3 → 2 → 1 → 1 min). Incoming calls stay allowed via dialer exemption.',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 18),

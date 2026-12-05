@@ -85,8 +85,8 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 Text(
                   shields.readyForCommit
-                      ? 'Away reminders ready (5→3→2→1→1). Dialer exempt.'
-                      : 'Open the shield icon and grant Usage Access for reminders.',
+                      ? 'Home→back. Apps→reminders. Dialer OK.'
+                      : 'Open the shield icon and grant Usage Access.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
