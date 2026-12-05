@@ -24,16 +24,42 @@ class SessionController extends ChangeNotifier {
   bool onboardingSeen = false;
   AndroidShieldStatus shieldStatus = AndroidShieldStatus.unsupported;
   String? shieldWarning;
+  /// Duolingo-style nag when the user leaves for another app.
+  String? distractionNudge;
 
   Timer? _tick;
   Timer? _emergencyTick;
   DateTime? _emergencyWaitStarted;
+  StreamSubscription<AndroidDistractionNudge>? _nudgeSub;
 
   Future<void> bootstrap() async {
     onboardingSeen = _store.hasSeenOnboarding;
     history = _store.loadHistory();
     await refreshShieldStatus();
+    _listenForDistractionNudges();
     await _restoreActiveSession();
+    notifyListeners();
+  }
+
+  void _listenForDistractionNudges() {
+    _nudgeSub?.cancel();
+    if (!AndroidShields.isAndroid) return;
+    _nudgeSub = AndroidShields.distractionNudges().listen((nudge) {
+      if (phase != SessionPhase.active &&
+          phase != SessionPhase.emergencyConfirm &&
+          phase != SessionPhase.emergencyWait &&
+          phase != SessionPhase.emergencyPhrase) {
+        return;
+      }
+      distractionNudge =
+          'HEY — GET BACK TO FOCUS.\nDistracted by ${nudge.fromPackage}.';
+      notifyListeners();
+    });
+  }
+
+  void clearDistractionNudge() {
+    if (distractionNudge == null) return;
+    distractionNudge = null;
     notifyListeners();
   }
 
@@ -185,6 +211,7 @@ class SessionController extends ChangeNotifier {
   Future<void> _finish(SessionOutcome outcome) async {
     _cancelTimers();
     await _disarmShields();
+    distractionNudge = null;
     final session = active;
     if (session == null) return;
     session.endedAt = DateTime.now();
@@ -204,6 +231,7 @@ class SessionController extends ChangeNotifier {
     active = null;
     remaining = Duration.zero;
     emergencyRemaining = Duration.zero;
+    distractionNudge = null;
     phase = SessionPhase.idle;
     notifyListeners();
   }
@@ -227,6 +255,8 @@ class SessionController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _nudgeSub?.cancel();
+    _nudgeSub = null;
     _cancelTimers();
     // Do not clear the persisted active session or disarm shields here —
     // process death / background should keep the Commit timer alive.

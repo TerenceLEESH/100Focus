@@ -91,6 +91,13 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
+              if (c.distractionNudge != null) ...[
+                const SizedBox(height: 16),
+                _DistractionNudgeBanner(
+                  message: c.distractionNudge!,
+                  onDismiss: c.clearDistractionNudge,
+                ),
+              ],
               const Spacer(flex: 3),
               TextButton(
                 onPressed: c.beginEmergencyExit,
@@ -112,6 +119,62 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
           ),
         );
       },
+    );
+  }
+}
+
+class _DistractionNudgeBanner extends StatelessWidget {
+  const _DistractionNudgeBanner({
+    required this.message,
+    required this.onDismiss,
+  });
+
+  final String message;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: FocusColors.ink,
+        border: Border.all(color: FocusColors.line, width: 2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: FocusColors.white,
+                      height: 1.35,
+                      fontSize: 8,
+                    ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: onDismiss,
+              style: TextButton.styleFrom(
+                foregroundColor: FocusColors.white,
+                visualDensity: VisualDensity.compact,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              ),
+              child: Text(
+                'OK',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: FocusColors.white,
+                      fontSize: 8,
+                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

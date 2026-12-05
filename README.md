@@ -61,10 +61,12 @@ flutter test
 ### M3 — Android hybrid blockers
 - MethodChannel `com.hundredfocus.app/android_lock`
 - Foreground `FocusMonitorService` using Usage Access; pulls 100Focus forward when a non-allowlisted app is focused
+- Duolingo-style distraction nudge: high-priority notification + in-app **GET BACK TO FOCUS** banner on pull-back
 - Default dialer / phone stack exemption for incoming calls
 - Optional DND priority filter (Messages quieter when policy access granted)
 - Multi-window awareness (warn; shields stay OS-wide)
 - In-app shield setup screen + escape-hatch copy
+- Commit countdown persists across force-close / restart
 
 ## Architecture
 

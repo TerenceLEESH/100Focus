@@ -21,4 +21,13 @@ void main() {
   test('unsupported status is not ready', () {
     expect(AndroidShieldStatus.unsupported.readyForCommit, isFalse);
   });
+
+  test('AndroidDistractionNudge holds package + message', () {
+    const nudge = AndroidDistractionNudge(
+      fromPackage: 'com.instagram.android',
+      message: 'Hey — get back to focus.',
+    );
+    expect(nudge.fromPackage, 'com.instagram.android');
+    expect(nudge.message, contains('focus'));
+  });
 }

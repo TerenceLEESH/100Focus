@@ -21,10 +21,7 @@ import com.hundredfocus.app.R
 
 /**
  * Foreground monitor: while a Commit session is armed, if a non-allowlisted
- * package becomes the foreground app, bring 100Focus back to the front.
- *
- * Honest limits: Usage Access can be revoked; force-stop / Safe Mode / uninstall
- * still escape. This is hybrid friction, not Device Owner kiosk.
+ * package becomes the foreground app, nudge the user and bring 100Focus back.
  */
 class FocusMonitorService : Service() {
     private val handler = Handler(Looper.getMainLooper())
@@ -66,7 +63,7 @@ class FocusMonitorService : Service() {
     }
 
     private fun startAsForeground() {
-        ensureChannel()
+        ensureChannels()
         val launch = PendingIntent.getActivity(
             this,
             0,
@@ -77,7 +74,7 @@ class FocusMonitorService : Service() {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_MONITOR)
             .setContentTitle("100Focus session armed")
             .setContentText("Distraction apps are pulled back. Incoming calls can still ring.")
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -89,13 +86,13 @@ class FocusMonitorService : Service() {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(
-                NOTIF_ID,
+                NOTIF_MONITOR_ID,
                 notification,
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
             )
         } else {
             @Suppress("DEPRECATION")
-            startForeground(NOTIF_ID, notification)
+            startForeground(NOTIF_MONITOR_ID, notification)
         }
     }
 
@@ -105,6 +102,9 @@ class FocusMonitorService : Service() {
         val now = SystemClock.elapsedRealtime()
         if (now - lastPullMs < PULL_COOLDOWN_MS) return
         lastPullMs = now
+
+        postDistractionNudge(fg)
+
         val intent = Intent(this, MainActivity::class.java).apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -115,6 +115,38 @@ class FocusMonitorService : Service() {
             putExtra(EXTRA_FROM_PACKAGE, fg)
         }
         startActivity(intent)
+    }
+
+    private fun postDistractionNudge(fromPackage: String) {
+        ensureChannels()
+        val launch = PendingIntent.getActivity(
+            this,
+            1,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                putExtra(EXTRA_PULLED_BACK, true)
+                putExtra(EXTRA_FROM_PACKAGE, fromPackage)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(this, CHANNEL_NUDGE)
+            .setContentTitle("Hey — still focusing")
+            .setContentText("Get back to work. Distractions by $fromPackage.")
+            .setStyle(
+                NotificationCompat.BigTextStyle().bigText(
+                    "You left your Commit session. Come back to 100Focus and keep focusing.",
+                ),
+            )
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentIntent(launch)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .build()
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        nm.notify(NOTIF_NUDGE_ID, notification)
     }
 
     private fun currentForegroundPackage(): String? {
@@ -141,18 +173,29 @@ class FocusMonitorService : Service() {
         return lastPkg
     }
 
-    private fun ensureChannel() {
+    private fun ensureChannels() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = getSystemService(NotificationManager::class.java) ?: return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Focus session",
-            NotificationManager.IMPORTANCE_LOW,
-        ).apply {
-            description = "Shown while 100Focus Commit shields are armed"
-            setShowBadge(false)
-        }
-        nm.createNotificationChannel(channel)
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_MONITOR,
+                "Focus session",
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = "Shown while 100Focus Commit shields are armed"
+                setShowBadge(false)
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_NUDGE,
+                "Focus reminders",
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = "Nags you to return when you leave a Commit session"
+                enableVibration(true)
+            },
+        )
     }
 
     private fun stopSelfSafely() {
@@ -163,6 +206,8 @@ class FocusMonitorService : Service() {
             @Suppress("DEPRECATION")
             stopForeground(true)
         }
+        // Clear any leftover nudge when session ends.
+        getSystemService(NotificationManager::class.java)?.cancel(NOTIF_NUDGE_ID)
         stopSelf()
     }
 
@@ -170,10 +215,12 @@ class FocusMonitorService : Service() {
         const val ACTION_STOP = "com.hundredfocus.app.lock.STOP"
         const val EXTRA_PULLED_BACK = "pulled_back"
         const val EXTRA_FROM_PACKAGE = "from_package"
-        private const val CHANNEL_ID = "focus_monitor"
-        private const val NOTIF_ID = 1001
+        private const val CHANNEL_MONITOR = "focus_monitor"
+        private const val CHANNEL_NUDGE = "focus_nudge"
+        private const val NOTIF_MONITOR_ID = 1001
+        private const val NOTIF_NUDGE_ID = 1002
         private const val POLL_MS = 900L
-        private const val PULL_COOLDOWN_MS = 1200L
+        private const val PULL_COOLDOWN_MS = 1500L
 
         fun start(context: Context) {
             val intent = Intent(context, FocusMonitorService::class.java)

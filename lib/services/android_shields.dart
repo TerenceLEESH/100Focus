@@ -9,8 +9,22 @@ class AndroidShields {
   AndroidShields._();
 
   static const _channel = MethodChannel('com.hundredfocus.app/android_lock');
+  static const _events = EventChannel('com.hundredfocus.app/android_lock_events');
 
   static bool get isAndroid => !kIsWeb && Platform.isAndroid;
+
+  /// Stream of distraction pull-back nudges from the Android monitor.
+  static Stream<AndroidDistractionNudge> distractionNudges() {
+    if (!isAndroid) return const Stream.empty();
+    return _events.receiveBroadcastStream().map((raw) {
+      final map = Map<String, Object?>.from(raw as Map);
+      return AndroidDistractionNudge(
+        fromPackage: map['fromPackage'] as String? ?? 'another app',
+        message: map['message'] as String? ??
+            'Hey — get back to focus.',
+      );
+    });
+  }
 
   static Future<AndroidShieldStatus> getStatus() async {
     if (!isAndroid) return AndroidShieldStatus.unsupported;
@@ -43,6 +57,16 @@ class AndroidShields {
     await _channel.invokeMethod<void>('stopShields');
   }
 
+}
+
+class AndroidDistractionNudge {
+  const AndroidDistractionNudge({
+    required this.fromPackage,
+    required this.message,
+  });
+
+  final String fromPackage;
+  final String message;
 }
 
 class AndroidShieldStatus {

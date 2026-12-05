@@ -56,4 +56,13 @@ void main() {
     controller.cancelEmergencyExit();
     expect(controller.phase, SessionPhase.active);
   });
+
+  test('distraction nudge can be cleared', () async {
+    await controller.startCommitSession();
+    controller.distractionNudge = 'HEY — GET BACK TO FOCUS.';
+    controller.notifyListeners();
+    expect(controller.distractionNudge, isNotNull);
+    controller.clearDistractionNudge();
+    expect(controller.distractionNudge, isNull);
+  });
 }
