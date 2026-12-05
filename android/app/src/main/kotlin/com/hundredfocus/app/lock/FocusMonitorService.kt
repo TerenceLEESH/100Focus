@@ -26,8 +26,8 @@ import com.hundredfocus.app.R
 
 /**
  * Foreground monitor while a Commit session is armed:
- * - Home / launcher → pull 100Focus back immediately
- * - Other distraction apps → Fibonacci reminders (5→3→2→1→1 min); tap to return
+ * - Home / launcher → silent pull-back once per home visit (no notification)
+ * - Other distraction apps → Fibonacci focus reminders (5→3→2→1→1 min)
  * - Dialer / phone stack stay exempt for incoming calls
  */
 class FocusMonitorService : Service() {
@@ -39,6 +39,8 @@ class FocusMonitorService : Service() {
     private var runningSinceMs: Long? = null
     private var nextReminderIndex = 0
     private var lastHomePullMs = 0L
+    /** One silent pull per continuous home visit; reset when Focus is foreground. */
+    private var homePullUsedThisVisit = false
     private var pendingHomePull: Runnable? = null
 
     private val tick = object : Runnable {
@@ -92,7 +94,7 @@ class FocusMonitorService : Service() {
         )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_MONITOR)
             .setContentTitle("100Focus session armed")
-            .setContentText("Home → pull back. Other apps → reminders. Calls OK.")
+            .setContentText("Home → silent return. Apps → focus reminders. Calls OK.")
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentIntent(launch)
             .setOngoing(true)
@@ -118,20 +120,27 @@ class FocusMonitorService : Service() {
 
         when {
             fg == packageName -> {
-                // Back in 100Focus — reset away-app Fibonacci clock.
+                // Back in 100Focus — reset away-app Fibonacci clock + home visit.
+                homePullUsedThisVisit = false
                 resetDistractionClock()
+                // Clear any leftover home-fallback notifs from older builds.
+                getSystemService(NotificationManager::class.java)
+                    ?.cancel(NOTIF_HOME_PULL_ID)
             }
             fg in allow -> {
                 // Dialer / SystemUI / settings: pause without resetting.
                 pauseDistractionSegment(now)
             }
             ShieldAllowlist.isHomeLauncher(this, fg) -> {
-                // Swiped to home — bring Commit back. Don't run Fibonacci here.
+                // Swiped to home — silent pull-back once (no reminder notification).
                 pauseDistractionSegment(now)
-                pullBackFromHome()
+                if (!homePullUsedThisVisit) {
+                    pullBackFromHome()
+                }
             }
             else -> {
                 // Another app — Fibonacci reminder schedule only (no auto pull-back).
+                homePullUsedThisVisit = false
                 if (runningSinceMs == null) {
                     runningSinceMs = now
                 }
@@ -141,13 +150,10 @@ class FocusMonitorService : Service() {
                     elapsed >= REMINDER_CUMULATIVE_MS[nextReminderIndex]
                 ) {
                     val step = nextReminderIndex + 1
-                    val gapMin = REMINDER_GAPS_MIN[nextReminderIndex]
                     val totalMin = REMINDER_CUMULATIVE_MS[nextReminderIndex] / 60_000L
                     postDistractionNudge(
                         step = step,
-                        gapMinutes = gapMin,
                         totalMinutes = totalMin.toInt(),
-                        fromPackage = fg,
                     )
                     nextReminderIndex++
                 }
@@ -159,15 +165,13 @@ class FocusMonitorService : Service() {
         val now = SystemClock.elapsedRealtime()
         if (now - lastHomePullMs < HOME_PULL_COOLDOWN_MS) return
         lastHomePullMs = now
+        homePullUsedThisVisit = true
 
         pendingHomePull?.let { handler.removeCallbacks(it) }
         val task = Runnable {
             pendingHomePull = null
             val still = currentForegroundPackage()
-            if (still == packageName) {
-                FocusShieldPlugin.emitPulledBack("home")
-                return@Runnable
-            }
+            if (still == packageName) return@Runnable
             // If UsageStats already shows a non-home distraction app, skip —
             // Fibonacci path owns that case.
             if (still != null &&
@@ -178,91 +182,42 @@ class FocusMonitorService : Service() {
                 Log.i(TAG, "skip home pull; foreground is $still")
                 return@Runnable
             }
-            Log.i(TAG, "home pull-back (still=$still)")
-            bringOwnTaskToFront(fromLabel = "home")
+            Log.i(TAG, "silent home pull-back (still=$still)")
+            silentBringOwnTaskToFront()
         }
         pendingHomePull = task
-        // Small delay so the home transition settles, then reclaim focus.
         handler.postDelayed(task, HOME_PULL_DELAY_MS)
     }
 
     /**
-     * Bring 100Focus forward. Prefer [ActivityManager.AppTask.moveToFront]
-     * (works from an FGS when [startActivity] is blocked by BAL rules).
+     * Quietly bring 100Focus forward from home. No notification, no in-app nag.
+     * Prefer [ActivityManager.AppTask.moveToFront] under BAL restrictions.
      */
-    private fun bringOwnTaskToFront(fromLabel: String) {
-        FocusShieldPlugin.emitPulledBack(fromLabel)
-
-        var moved = false
+    private fun silentBringOwnTaskToFront() {
         try {
             val am = getSystemService(ACTIVITY_SERVICE) as ActivityManager
             val tasks = am.appTasks
             if (tasks.isNotEmpty()) {
                 tasks[0].moveToFront()
-                moved = true
             }
         } catch (e: Exception) {
             Log.w(TAG, "AppTask.moveToFront failed", e)
         }
 
-        val launch = Intent(this, MainActivity::class.java).apply {
-            addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                    Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED,
+        try {
+            startActivity(
+                Intent(this, MainActivity::class.java).apply {
+                    addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                            Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED,
+                    )
+                    // No EXTRA_PULLED_BACK — home return should feel seamless.
+                },
             )
-            putExtra(EXTRA_PULLED_BACK, true)
-            putExtra(EXTRA_FROM_PACKAGE, fromLabel)
-        }
-
-        // Always try startActivity as well (some OEMs need both).
-        try {
-            startActivity(launch)
-            moved = true
         } catch (e: Exception) {
-            Log.w(TAG, "startActivity pull-back failed", e)
-        }
-
-        // If BAL still blocked us, fire a full-screen / high-priority nudge
-        // so the user (or the system) can bring Focus back.
-        if (!moved || !isOwnAppForeground()) {
-            postHomePullNotification(launch)
-        }
-    }
-
-    private fun isOwnAppForeground(): Boolean {
-        return currentForegroundPackage() == packageName
-    }
-
-    private fun postHomePullNotification(launch: Intent) {
-        ensureChannels()
-        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return
-        val pi = PendingIntent.getActivity(
-            this,
-            90,
-            launch,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = NotificationCompat.Builder(this, CHANNEL_NUDGE)
-            .setContentTitle("Back to focus")
-            .setContentText("Home detected — tap to return to Commit.")
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentIntent(pi)
-            .setFullScreenIntent(pi, true)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(Notification.CATEGORY_ALARM)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
-            .build()
-        getSystemService(NotificationManager::class.java)
-            ?.notify(NOTIF_HOME_PULL_ID, notification)
-
-        // Also try sending the PendingIntent directly (sometimes bypasses BAL).
-        try {
-            pi.send()
-        } catch (e: Exception) {
-            Log.w(TAG, "PendingIntent.send failed", e)
+            Log.w(TAG, "startActivity home pull-back failed", e)
         }
     }
 
@@ -280,14 +235,14 @@ class FocusMonitorService : Service() {
 
     private fun postDistractionNudge(
         step: Int,
-        gapMinutes: Int,
         totalMinutes: Int,
-        fromPackage: String,
     ) {
         ensureChannels()
         if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
             return
         }
+        // Content intent opens the app if the user chooses — copy is reminder-only,
+        // no "tap to commit / return" CTA.
         val launch = PendingIntent.getActivity(
             this,
             step,
@@ -295,36 +250,33 @@ class FocusMonitorService : Service() {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or
                     Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-                putExtra(EXTRA_PULLED_BACK, true)
-                putExtra(EXTRA_FROM_PACKAGE, fromPackage)
                 putExtra(EXTRA_REMINDER_STEP, step)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val title = when (step) {
             1 -> "Hey — still focusing"
-            2 -> "Still away from focus"
-            3 -> "Come back to Commit"
-            4 -> "Focus is waiting"
-            else -> "Last nudge — get back"
+            2 -> "Still focusing"
+            3 -> "Focus check-in"
+            4 -> "Stay with it"
+            else -> "Keep focusing"
         }
-        val body = "Away ${totalMinutes}m — tap to get back to focus."
+        val body = "Away ${totalMinutes}m. Your Commit session is still running."
         val notification = NotificationCompat.Builder(this, CHANNEL_NUDGE)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
-                    "Reminder $step/${REMINDER_GAPS_MIN.size}: you left your Commit session. " +
-                        "Come back to 100Focus and keep focusing.",
+                    "Reminder $step/${REMINDER_GAPS_MIN.size}: you've been away " +
+                        "${totalMinutes}m. Keep focusing on your Commit.",
                 ),
             )
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentIntent(launch)
             .setAutoCancel(true)
-            .setOnlyAlertOnce(false)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
-            .setCategory(Notification.CATEGORY_ALARM)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(Notification.CATEGORY_REMINDER)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()
         val nm = getSystemService(NotificationManager::class.java) ?: return
@@ -421,9 +373,10 @@ class FocusMonitorService : Service() {
         private const val NOTIF_MONITOR_ID = 1001
         private const val NOTIF_NUDGE_ID_BASE = 1100
         private const val NOTIF_HOME_PULL_ID = 1099
-        private const val POLL_MS = 700L
-        private const val HOME_PULL_DELAY_MS = 250L
-        private const val HOME_PULL_COOLDOWN_MS = 1200L
+        private const val POLL_MS = 900L
+        private const val HOME_PULL_DELAY_MS = 400L
+        /** Prevent rapid re-yanks while UsageStats still reports the launcher. */
+        private const val HOME_PULL_COOLDOWN_MS = 8000L
 
         /** Gaps between reminders: 5 → 3 → 2 → 1 → 1 minutes. */
         private val REMINDER_GAPS_MIN = intArrayOf(5, 3, 2, 1, 1)

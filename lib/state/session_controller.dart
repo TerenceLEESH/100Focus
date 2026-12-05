@@ -51,7 +51,11 @@ class SessionController extends ChangeNotifier {
           phase != SessionPhase.emergencyPhrase) {
         return;
       }
-      distractionNudge = 'HEY — GET BACK TO FOCUS.';
+      // Home pull-back is silent; ignore home events if any arrive.
+      if (nudge.fromPackage == 'home') return;
+      // Show the in-app reminder at most once until dismissed.
+      if (distractionNudge != null) return;
+      distractionNudge = 'STILL FOCUSING — your Commit is running.';
       notifyListeners();
     });
   }

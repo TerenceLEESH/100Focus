@@ -59,7 +59,7 @@ void main() {
 
   test('distraction nudge can be cleared', () async {
     await controller.startCommitSession();
-    controller.distractionNudge = 'HEY — GET BACK TO FOCUS.';
+    controller.distractionNudge = 'STILL FOCUSING — your Commit is running.';
     controller.notifyListeners();
     expect(controller.distractionNudge, isNotNull);
     controller.clearDistractionNudge();
