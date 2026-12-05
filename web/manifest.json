@@ -1,6 +1,6 @@
 {
-    "name": "hundred_focus",
-    "short_name": "hundred_focus",
+    "name": "100Focus",
+    "short_name": "100Focus",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
