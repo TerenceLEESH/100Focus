@@ -27,7 +27,7 @@ class PixelPanel extends StatelessWidget {
         ),
         boxShadow: const [
           BoxShadow(
-            color: FocusColors.white,
+            color: FocusColors.muted,
             offset: Offset(3, 3),
             blurRadius: 0,
           ),
@@ -101,63 +101,71 @@ class _PixelButtonState extends State<PixelButton>
 
     return AnimatedBuilder(
       animation: _press,
-      builder: (context, child) {
+      builder: (context, _) {
         final t = _press.value;
         return Transform.translate(
-          offset: Offset(2 * t, 2 * t),
-          child: Transform.scale(
-            scale: 1 - 0.04 * t,
-            child: child,
+          offset: Offset(3 * t, 3 * t),
+          child: Padding(
+            // Reserve shadow space so layout doesn't jump.
+            padding: EdgeInsets.only(right: 4 * (1 - t), bottom: 4 * (1 - t)),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 52),
+              width: double.infinity,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: bg,
+                border: Border.all(
+                  color: enabled ? FocusColors.white : FocusColors.line,
+                  width: 3,
+                ),
+                boxShadow: enabled && t < 0.5
+                    ? [
+                        BoxShadow(
+                          color: widget.filled
+                              ? FocusColors.muted
+                              : FocusColors.white,
+                          offset: const Offset(4, 4),
+                          blurRadius: 0,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: enabled ? _tap : null,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (widget.icon != null) ...[
+                          Icon(widget.icon, color: fg, size: 16),
+                          const SizedBox(width: 10),
+                        ],
+                        Flexible(
+                          child: Text(
+                            widget.label,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelLarge
+                                ?.copyWith(color: fg, fontSize: 10),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         );
       },
-      child: Material(
-        color: bg,
-        child: InkWell(
-          onTap: enabled ? _tap : null,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 52),
-            width: double.infinity,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: enabled ? FocusColors.white : FocusColors.line,
-                width: 3,
-              ),
-              boxShadow: enabled && _press.value < 0.5
-                  ? const [
-                      BoxShadow(
-                        color: FocusColors.soft,
-                        offset: Offset(4, 4),
-                        blurRadius: 0,
-                      ),
-                    ]
-                  : null,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (widget.icon != null) ...[
-                  Icon(widget.icon, color: fg, size: 16),
-                  const SizedBox(width: 10),
-                ],
-                Flexible(
-                  child: Text(
-                    widget.label,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: fg,
-                          fontSize: 10,
-                        ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
