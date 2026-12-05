@@ -89,7 +89,16 @@ class _ConfirmStep extends StatelessWidget {
           'END FOCUS\nEARLY?',
           style: Theme.of(context).textTheme.headlineMedium,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 18),
+        const Center(
+          child: Image(
+            image: AssetImage('assets/images/end_focus_pointer.png'),
+            height: 168,
+            filterQuality: FilterQuality.none,
+            isAntiAlias: false,
+          ),
+        ),
+        const SizedBox(height: 16),
         Text(
           'Marks session BROKEN. Quitting is slow on purpose.',
           style: Theme.of(context).textTheme.bodyMedium,
