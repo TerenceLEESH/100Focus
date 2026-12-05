@@ -26,7 +26,7 @@ import com.hundredfocus.app.R
 
 /**
  * Foreground monitor while a Commit session is armed:
- * - Home / launcher → silent pull-back once per home visit (no notification)
+ * - Home / launcher → hard silent pull-back every time (retries while on home)
  * - Other distraction apps → Fibonacci focus reminders (5→3→2→1→1 min)
  * - Dialer / phone stack stay exempt for incoming calls
  */
@@ -39,8 +39,6 @@ class FocusMonitorService : Service() {
     private var runningSinceMs: Long? = null
     private var nextReminderIndex = 0
     private var lastHomePullMs = 0L
-    /** One silent pull per continuous home visit; reset when Focus is foreground. */
-    private var homePullUsedThisVisit = false
     private var pendingHomePull: Runnable? = null
 
     private val tick = object : Runnable {
@@ -120,10 +118,8 @@ class FocusMonitorService : Service() {
 
         when {
             fg == packageName -> {
-                // Back in 100Focus — reset away-app Fibonacci clock + home visit.
-                homePullUsedThisVisit = false
+                // Back in 100Focus — reset away-app Fibonacci clock.
                 resetDistractionClock()
-                // Clear any leftover home-fallback notifs from older builds.
                 getSystemService(NotificationManager::class.java)
                     ?.cancel(NOTIF_HOME_PULL_ID)
             }
@@ -132,15 +128,12 @@ class FocusMonitorService : Service() {
                 pauseDistractionSegment(now)
             }
             ShieldAllowlist.isHomeLauncher(this, fg) -> {
-                // Swiped to home — silent pull-back once (no reminder notification).
+                // Every home visit: keep pulling until Focus is foreground again.
                 pauseDistractionSegment(now)
-                if (!homePullUsedThisVisit) {
-                    pullBackFromHome()
-                }
+                pullBackFromHome()
             }
             else -> {
                 // Another app — Fibonacci reminder schedule only (no auto pull-back).
-                homePullUsedThisVisit = false
                 if (runningSinceMs == null) {
                     runningSinceMs = now
                 }
@@ -165,7 +158,6 @@ class FocusMonitorService : Service() {
         val now = SystemClock.elapsedRealtime()
         if (now - lastHomePullMs < HOME_PULL_COOLDOWN_MS) return
         lastHomePullMs = now
-        homePullUsedThisVisit = true
 
         pendingHomePull?.let { handler.removeCallbacks(it) }
         val task = Runnable {
@@ -182,8 +174,15 @@ class FocusMonitorService : Service() {
                 Log.i(TAG, "skip home pull; foreground is $still")
                 return@Runnable
             }
-            Log.i(TAG, "silent home pull-back (still=$still)")
+            Log.i(TAG, "hard home pull-back (still=$still)")
             silentBringOwnTaskToFront()
+            // If still on home after a beat, yank again (hard mode).
+            handler.postDelayed({
+                val again = currentForegroundPackage()
+                if (again != null && ShieldAllowlist.isHomeLauncher(this, again)) {
+                    silentBringOwnTaskToFront()
+                }
+            }, HOME_RETRY_MS)
         }
         pendingHomePull = task
         handler.postDelayed(task, HOME_PULL_DELAY_MS)
@@ -373,10 +372,11 @@ class FocusMonitorService : Service() {
         private const val NOTIF_MONITOR_ID = 1001
         private const val NOTIF_NUDGE_ID_BASE = 1100
         private const val NOTIF_HOME_PULL_ID = 1099
-        private const val POLL_MS = 900L
-        private const val HOME_PULL_DELAY_MS = 400L
-        /** Prevent rapid re-yanks while UsageStats still reports the launcher. */
-        private const val HOME_PULL_COOLDOWN_MS = 8000L
+        private const val POLL_MS = 600L
+        private const val HOME_PULL_DELAY_MS = 200L
+        /** Short gap between pull attempts while user keeps landing on home. */
+        private const val HOME_PULL_COOLDOWN_MS = 900L
+        private const val HOME_RETRY_MS = 450L
 
         /** Gaps between reminders: 5 → 3 → 2 → 1 → 1 minutes. */
         private val REMINDER_GAPS_MIN = intArrayOf(5, 3, 2, 1, 1)

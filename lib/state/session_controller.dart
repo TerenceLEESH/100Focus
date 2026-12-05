@@ -11,7 +11,6 @@ class SessionController extends ChangeNotifier {
   SessionController(this._store);
 
   static const emergencyPhrase = 'I AM ENDING FOCUS EARLY';
-  static const emergencyWait = Duration(seconds: 30);
 
   final SessionStore _store;
 
@@ -28,8 +27,6 @@ class SessionController extends ChangeNotifier {
   String? distractionNudge;
 
   Timer? _tick;
-  Timer? _emergencyTick;
-  DateTime? _emergencyWaitStarted;
   StreamSubscription<AndroidDistractionNudge>? _nudgeSub;
 
   Future<void> bootstrap() async {
@@ -178,43 +175,26 @@ class SessionController extends ChangeNotifier {
     if (phase == SessionPhase.emergencyConfirm ||
         phase == SessionPhase.emergencyWait ||
         phase == SessionPhase.emergencyPhrase) {
-      _emergencyTick?.cancel();
-      _emergencyTick = null;
-      _emergencyWaitStarted = null;
       emergencyRemaining = Duration.zero;
       phase = SessionPhase.active;
       notifyListeners();
     }
   }
 
+  /// Confirm → type phrase (no 30s wait).
   void confirmEmergencyIntent() {
     if (phase != SessionPhase.emergencyConfirm) return;
-    phase = SessionPhase.emergencyWait;
-    _emergencyWaitStarted = DateTime.now();
-    emergencyRemaining = emergencyWait;
-    _emergencyTick?.cancel();
-    _emergencyTick =
-        Timer.periodic(const Duration(seconds: 1), (_) => _onEmergencyTick());
-    notifyListeners();
-  }
-
-  void _onEmergencyTick() {
-    final started = _emergencyWaitStarted;
-    if (started == null || phase != SessionPhase.emergencyWait) return;
-    final elapsed = DateTime.now().difference(started);
-    final left = emergencyWait - elapsed;
-    if (left <= Duration.zero) {
-      emergencyRemaining = Duration.zero;
-      _emergencyTick?.cancel();
-      phase = SessionPhase.emergencyPhrase;
-    } else {
-      emergencyRemaining = left;
-    }
+    emergencyRemaining = Duration.zero;
+    phase = SessionPhase.emergencyPhrase;
     notifyListeners();
   }
 
   Future<bool> submitEmergencyPhrase(String input) async {
-    if (phase != SessionPhase.emergencyPhrase) return false;
+    // Accept phrase from phrase step, or legacy wait phase if somehow reached.
+    if (phase != SessionPhase.emergencyPhrase &&
+        phase != SessionPhase.emergencyWait) {
+      return false;
+    }
     if (input.trim().toUpperCase() != emergencyPhrase) return false;
     await _finish(SessionOutcome.broken);
     return true;
@@ -260,9 +240,6 @@ class SessionController extends ChangeNotifier {
   void _cancelTimers() {
     _tick?.cancel();
     _tick = null;
-    _emergencyTick?.cancel();
-    _emergencyTick = null;
-    _emergencyWaitStarted = null;
   }
 
   @override

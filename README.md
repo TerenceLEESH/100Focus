@@ -11,7 +11,7 @@ Hard-commitment focus sessions for **iOS + Android** (fold-aware). Incoming phon
 Third-party apps **cannot** true PIN-lock the OS. 100Focus ships the strongest practical lock plus friction UX:
 
 - No primary “Give up” control
-- Multi-step emergency exit (confirm → wait → type phrase)
+- Multi-step emergency exit (confirm → type phrase)
 - Broken sessions logged honestly
 - Android: Usage Access — home/launcher pulls you back; other apps get Fibonacci reminders (5→3→2→1→1 min); dialer exempt
 

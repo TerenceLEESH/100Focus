@@ -33,10 +33,8 @@ void main() {
     expect(controller.phase, SessionPhase.emergencyConfirm);
 
     controller.confirmEmergencyIntent();
-    expect(controller.phase, SessionPhase.emergencyWait);
+    expect(controller.phase, SessionPhase.emergencyPhrase);
 
-    // Jump wait by finishing phrase path directly after forcing phase.
-    controller.phase = SessionPhase.emergencyPhrase;
     final ok = await controller.submitEmergencyPhrase('wrong');
     expect(ok, isFalse);
     expect(controller.phase, SessionPhase.emergencyPhrase);

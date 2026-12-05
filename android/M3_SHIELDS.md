@@ -6,7 +6,7 @@ Play-safer path (not Accessibility-primary, not Device Owner).
 1. User grants **Usage Access** (+ notifications for other-app reminders).
 2. On **Start Commit**, `FocusMonitorService` runs as a foreground service.
 3. Every ~900ms it reads recent UsageEvents and branches:
-   - **Home / launcher** → **silent** pull-back once per home visit (`AppTask.moveToFront` + `startActivity`). No notification, no in-app nag.
+   - **Home / launcher** → **hard silent** pull-back every time (retries while home stays foreground). No notification, no in-app nag.
    - **Other apps** → Fibonacci **focus reminders** only (gaps **5 → 3 → 2 → 1 → 1** min at **5 / 8 / 10 / 11 / 12** min away). Reminder copy has no “tap to commit” CTA; no auto pull-back.
    - **Dialer / phone / SystemUI / settings** → exempt / pause (incoming calls still work)
 4. Away-app reminder clock pauses on allowlisted packages and **resets** when 100Focus is foreground again.
