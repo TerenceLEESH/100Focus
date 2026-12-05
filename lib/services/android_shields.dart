@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Dart face of M3 hybrid Android shields (Usage Access pull-back + dialer
-/// exemption + DND priority + distraction nudges).
+/// Dart face of M3 hybrid Android shields (Usage Access away reminders + dialer
+/// exemption + DND priority + Fibonacci distraction nudges).
 class AndroidShields {
   AndroidShields._();
 

@@ -23,14 +23,18 @@ import com.hundredfocus.app.MainActivity
 import com.hundredfocus.app.R
 
 /**
- * Foreground monitor: while a Commit session is armed, if a non-allowlisted
- * package becomes the foreground app, nudge the user and bring 100Focus back.
+ * Foreground monitor: while a Commit session is armed, track time spent in
+ * non-allowlisted apps and fire Fibonacci-spaced reminder notifications
+ * (5 → 3 → 2 → 1 → 1 minutes). Tap opens 100Focus; no instant auto pull-back.
  */
 class FocusMonitorService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var allow = emptySet<String>()
-    private var lastPullMs = 0L
-    private var pendingPull: Runnable? = null
+
+    /** Accumulated distraction ms while away (paused on allowlisted apps). */
+    private var distractedAccumMs = 0L
+    private var runningSinceMs: Long? = null
+    private var nextReminderIndex = 0
 
     private val tick = object : Runnable {
         override fun run() {
@@ -53,6 +57,7 @@ class FocusMonitorService : Service() {
             }
             else -> {
                 allow = ShieldAllowlist.allowedPackages(this)
+                resetDistractionClock()
                 startAsForeground()
                 handler.removeCallbacks(tick)
                 handler.post(tick)
@@ -62,8 +67,6 @@ class FocusMonitorService : Service() {
     }
 
     override fun onDestroy() {
-        pendingPull?.let { handler.removeCallbacks(it) }
-        pendingPull = null
         handler.removeCallbacks(tick)
         super.onDestroy()
     }
@@ -82,7 +85,7 @@ class FocusMonitorService : Service() {
         )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_MONITOR)
             .setContentTitle("100Focus session armed")
-            .setContentText("Distraction apps are pulled back. Incoming calls can still ring.")
+            .setContentText("Away reminders: 5 → 3 → 2 → 1 → 1 min. Incoming calls OK.")
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentIntent(launch)
             .setOngoing(true)
@@ -104,65 +107,92 @@ class FocusMonitorService : Service() {
 
     private fun enforceForeground() {
         val fg = currentForegroundPackage() ?: return
-        if (fg in allow) return
         val now = SystemClock.elapsedRealtime()
-        if (now - lastPullMs < PULL_COOLDOWN_MS) return
-        lastPullMs = now
 
-        // Heads-up first (while still on the distraction app), then pull back.
-        postDistractionNudge(fg)
-        schedulePullBack(fg)
-    }
-
-    private fun schedulePullBack(fromPackage: String) {
-        pendingPull?.let { handler.removeCallbacks(it) }
-        val task = Runnable {
-            pendingPull = null
-            val still = currentForegroundPackage()
-            // Only pull if user is still away (or Usage Stats lag — pull anyway
-            // unless we're already foreground).
-            if (still == packageName) {
-                FocusShieldPlugin.emitPulledBack(fromPackage)
-                return@Runnable
+        when {
+            fg == packageName -> {
+                // Back in 100Focus — reset the Fibonacci series.
+                resetDistractionClock()
             }
-            val intent = Intent(this, MainActivity::class.java).apply {
-                addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
-                )
-                putExtra(EXTRA_PULLED_BACK, true)
-                putExtra(EXTRA_FROM_PACKAGE, fromPackage)
+            fg in allow -> {
+                // Dialer / SystemUI / settings: pause without resetting.
+                pauseDistractionSegment(now)
             }
-            startActivity(intent)
+            else -> {
+                if (runningSinceMs == null) {
+                    runningSinceMs = now
+                }
+                val elapsed = distractedAccumMs + (now - (runningSinceMs ?: now))
+                while (
+                    nextReminderIndex < REMINDER_CUMULATIVE_MS.size &&
+                    elapsed >= REMINDER_CUMULATIVE_MS[nextReminderIndex]
+                ) {
+                    val step = nextReminderIndex + 1
+                    val gapMin = REMINDER_GAPS_MIN[nextReminderIndex]
+                    val totalMin = REMINDER_CUMULATIVE_MS[nextReminderIndex] / 60_000L
+                    postDistractionNudge(
+                        fromPackage = fg,
+                        step = step,
+                        gapMinutes = gapMin,
+                        totalMinutes = totalMin.toInt(),
+                    )
+                    nextReminderIndex++
+                }
+            }
         }
-        pendingPull = task
-        handler.postDelayed(task, PULL_DELAY_MS)
     }
 
-    private fun postDistractionNudge(fromPackage: String) {
+    private fun pauseDistractionSegment(now: Long) {
+        val start = runningSinceMs ?: return
+        distractedAccumMs += now - start
+        runningSinceMs = null
+    }
+
+    private fun resetDistractionClock() {
+        distractedAccumMs = 0L
+        runningSinceMs = null
+        nextReminderIndex = 0
+    }
+
+    private fun postDistractionNudge(
+        fromPackage: String,
+        step: Int,
+        gapMinutes: Int,
+        totalMinutes: Int,
+    ) {
         ensureChannels()
         if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
             return
         }
         val launch = PendingIntent.getActivity(
             this,
-            1,
+            step,
             Intent(this, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or
                     Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
                 putExtra(EXTRA_PULLED_BACK, true)
                 putExtra(EXTRA_FROM_PACKAGE, fromPackage)
+                putExtra(EXTRA_REMINDER_STEP, step)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val title = when (step) {
+            1 -> "Hey — still focusing"
+            2 -> "Still away from focus"
+            3 -> "Come back to Commit"
+            4 -> "Focus is waiting"
+            else -> "Last nudge — get back"
+        }
+        val body =
+            "Away ${totalMinutes}m (+${gapMinutes}m). Distracted by $fromPackage. Tap to return."
         val notification = NotificationCompat.Builder(this, CHANNEL_NUDGE)
-            .setContentTitle("Hey — still focusing")
-            .setContentText("Get back to work. Distracted by $fromPackage.")
+            .setContentTitle(title)
+            .setContentText(body)
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
-                    "You left your Commit session. Come back to 100Focus and keep focusing.",
+                    "Reminder $step/${REMINDER_GAPS_MIN.size}: you left Commit. " +
+                        "Fibonacci schedule 5→3→2→1→1 min. Come back to 100Focus.",
                 ),
             )
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -175,8 +205,7 @@ class FocusMonitorService : Service() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()
         val nm = getSystemService(NotificationManager::class.java) ?: return
-        // New id each time so OEMs re-alert instead of silently updating.
-        nm.notify(NOTIF_NUDGE_ID_BASE + (SystemClock.elapsedRealtime() % 50).toInt(), notification)
+        nm.notify(NOTIF_NUDGE_ID_BASE + step, notification)
     }
 
     private fun currentForegroundPackage(): String? {
@@ -216,15 +245,14 @@ class FocusMonitorService : Service() {
                 setShowBadge(false)
             },
         )
-        // v2 channel: HIGH + bypass DND (priority filter used during Commit).
-        // New id so existing installs pick up importance/bypass changes.
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_NUDGE,
                 "Focus reminders",
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "Nags you to return when you leave a Commit session"
+                description =
+                    "Fibonacci away reminders (5→3→2→1→1 min) during a Commit session"
                 enableVibration(true)
                 enableLights(true)
                 setSound(
@@ -241,9 +269,8 @@ class FocusMonitorService : Service() {
     }
 
     private fun stopSelfSafely() {
-        pendingPull?.let { handler.removeCallbacks(it) }
-        pendingPull = null
         handler.removeCallbacks(tick)
+        resetDistractionClock()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } else {
@@ -251,9 +278,7 @@ class FocusMonitorService : Service() {
             stopForeground(true)
         }
         val nm = getSystemService(NotificationManager::class.java)
-        nm?.cancel(NOTIF_NUDGE_ID)
-        // Cancel the rotating nudge ids.
-        for (i in 0 until 50) {
+        for (i in 0..REMINDER_GAPS_MIN.size) {
             nm?.cancel(NOTIF_NUDGE_ID_BASE + i)
         }
         stopSelf()
@@ -263,16 +288,24 @@ class FocusMonitorService : Service() {
         const val ACTION_STOP = "com.hundredfocus.app.lock.STOP"
         const val EXTRA_PULLED_BACK = "pulled_back"
         const val EXTRA_FROM_PACKAGE = "from_package"
+        const val EXTRA_REMINDER_STEP = "reminder_step"
         private const val CHANNEL_MONITOR = "focus_monitor"
-        /** v2 — recreate channel so HIGH + bypass-DND apply on upgrade. */
         private const val CHANNEL_NUDGE = "focus_nudge_v2"
         private const val NOTIF_MONITOR_ID = 1001
-        private const val NOTIF_NUDGE_ID = 1002
         private const val NOTIF_NUDGE_ID_BASE = 1100
         private const val POLL_MS = 900L
-        /** Let heads-up show on the distraction app before we steal focus. */
-        private const val PULL_DELAY_MS = 2200L
-        private const val PULL_COOLDOWN_MS = 4000L
+
+        /** Gaps between reminders: 5 → 3 → 2 → 1 → 1 minutes. */
+        private val REMINDER_GAPS_MIN = intArrayOf(5, 3, 2, 1, 1)
+
+        /** Cumulative away time (ms) when each reminder fires: 5 / 8 / 10 / 11 / 12 min. */
+        private val REMINDER_CUMULATIVE_MS = longArrayOf(
+            5 * 60_000L,
+            8 * 60_000L,
+            10 * 60_000L,
+            11 * 60_000L,
+            12 * 60_000L,
+        )
 
         fun start(context: Context) {
             val intent = Intent(context, FocusMonitorService::class.java)

@@ -56,7 +56,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
             _HonestCheck(
               value: _checks[2],
-              label: 'Android: Usage Access pull-back + dialer exempt.',
+              label: 'Android: Fibonacci away reminders + dialer exempt.',
               onChanged: (v) => setState(() => _checks[2] = v),
             ),
           ],

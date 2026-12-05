@@ -13,7 +13,7 @@ Third-party apps **cannot** true PIN-lock the OS. 100Focus ships the strongest p
 - No primary “Give up” control
 - Multi-step emergency exit (confirm → wait → type phrase)
 - Broken sessions logged honestly
-- Android: Usage Access monitors foreground apps and pulls you back (default dialer exempt)
+- Android: Usage Access times distraction and fires Fibonacci away reminders (5→3→2→1→1 min; dialer exempt)
 
 Known OS escape hatches remain: revoke Usage Access / special access, force-stop, uninstall, reboot, Safe Mode, OEM power menus, etc. See in-app shield setup + onboarding.
 
@@ -60,8 +60,8 @@ flutter test
 
 ### M3 — Android hybrid blockers
 - MethodChannel `com.hundredfocus.app/android_lock`
-- Foreground `FocusMonitorService` using Usage Access; pulls 100Focus forward when a non-allowlisted app is focused
-- Duolingo-style distraction nudge: asks for notification permission, heads-up alert (~2s) then pull-back, plus in-app **GET BACK TO FOCUS** banner
+- Foreground `FocusMonitorService` using Usage Access; Fibonacci away reminders **5 → 3 → 2 → 1 → 1** min (at 5 / 8 / 10 / 11 / 12 min away); tap to return
+- Asks for notification permission; in-app **GET BACK TO FOCUS** banner when you open a reminder
 - Default dialer / phone stack exemption for incoming calls
 - Optional DND priority filter (Messages quieter when policy access granted)
 - Multi-window awareness (warn; shields stay OS-wide)

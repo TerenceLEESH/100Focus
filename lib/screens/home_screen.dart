@@ -85,8 +85,8 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 Text(
                   shields.readyForCommit
-                      ? 'Android pull-back ready. Dialer exempt for incoming calls.'
-                      : 'Open the shield icon and grant Usage Access for pull-back.',
+                      ? 'Away reminders ready (5→3→2→1→1). Dialer exempt.'
+                      : 'Open the shield icon and grant Usage Access for reminders.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],

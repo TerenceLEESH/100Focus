@@ -52,7 +52,7 @@ class SessionController extends ChangeNotifier {
         return;
       }
       distractionNudge =
-          'HEY — GET BACK TO FOCUS.\nDistracted by ${nudge.fromPackage}.';
+          'HEY — GET BACK TO FOCUS.\nAway reminder — distracted by ${nudge.fromPackage}.';
       notifyListeners();
     });
   }
@@ -123,7 +123,7 @@ class SessionController extends ChangeNotifier {
     if (!AndroidShields.isAndroid) return;
     if (!shieldStatus.usageAccess) {
       shieldWarning =
-          'Usage Access is off. Session will run without pull-back shields.';
+          'Usage Access is off. Session will run without away reminders.';
       return;
     }
     // Ask for POST_NOTIFICATIONS so distraction nudges can heads-up.
@@ -143,7 +143,7 @@ class SessionController extends ChangeNotifier {
     if (shieldStatus.multiWindow) {
       shieldWarning = [
         ?shieldWarning,
-        'Multi-window is active — pull-back still applies OS-wide.',
+        'Multi-window is active — away time still counts OS-wide.',
       ].join(' ');
     }
   }

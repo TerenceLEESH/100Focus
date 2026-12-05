@@ -80,7 +80,7 @@ class _AndroidShieldSetupScreenState extends State<AndroidShieldSetupScreen>
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Hybrid / Play-safer path. Usage Access pulls you back from distraction apps. Incoming calls stay allowed via dialer exemption.',
+                    'Hybrid / Play-safer path. Usage Access watches distraction apps. Away reminders fire on a Fibonacci schedule: 5 → 3 → 2 → 1 → 1 minutes (at 5 / 8 / 10 / 11 / 12 min away). Tap a reminder to return. Incoming calls stay allowed via dialer exemption.',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 18),
@@ -88,8 +88,8 @@ class _AndroidShieldSetupScreenState extends State<AndroidShieldSetupScreen>
                     label: 'USAGE ACCESS',
                     ok: _status.usageAccess,
                     detail: _status.usageAccess
-                        ? 'Granted — monitor can pull you back'
-                        : 'Required — grant for Commit pull-back',
+                        ? 'Granted — monitor can time away reminders'
+                        : 'Required — grant for Commit away tracking',
                     actionLabel: 'OPEN',
                     onAction: () async {
                       await AndroidShields.openUsageAccessSettings();
@@ -138,7 +138,7 @@ class _AndroidShieldSetupScreenState extends State<AndroidShieldSetupScreen>
                   if (_status.multiWindow) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'Multi-window detected. Shields stay OS-wide; split-screen will still get pull-back.',
+                      'Multi-window detected. Shields stay OS-wide; split-screen away time still counts.',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
