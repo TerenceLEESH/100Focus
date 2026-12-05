@@ -96,6 +96,26 @@ class _AndroidShieldSetupScreenState extends State<AndroidShieldSetupScreen>
                     },
                   ),
                   _StatusRow(
+                    label: 'NOTIFICATIONS',
+                    ok: _status.notificationsEnabled,
+                    detail: _status.notificationsEnabled
+                        ? 'On — distraction nudges can alert you'
+                        : 'Required for “Hey — still focusing” alerts',
+                    actionLabel: _status.notificationsEnabled ? 'OPEN' : 'ALLOW',
+                    onAction: () async {
+                      if (_status.notificationsEnabled) {
+                        await AndroidShields.openAppNotificationSettings();
+                      } else {
+                        final ok =
+                            await AndroidShields.requestPostNotifications();
+                        if (!ok) {
+                          await AndroidShields.openAppNotificationSettings();
+                        }
+                        await _refresh();
+                      }
+                    },
+                  ),
+                  _StatusRow(
                     label: 'DND POLICY',
                     ok: _status.notificationPolicyAccess,
                     detail: _status.notificationPolicyAccess

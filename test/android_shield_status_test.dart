@@ -7,6 +7,7 @@ void main() {
       'shieldsSupported': true,
       'usageAccess': true,
       'notificationPolicyAccess': false,
+      'notificationsEnabled': true,
       'dialerPackage': 'com.android.dialer',
       'multiWindow': true,
       'lockTaskActive': false,
@@ -16,6 +17,7 @@ void main() {
     expect(status.dialerPackage, 'com.android.dialer');
     expect(status.multiWindow, isTrue);
     expect(status.notificationPolicyAccess, isFalse);
+    expect(status.notificationsEnabled, isTrue);
   });
 
   test('unsupported status is not ready', () {

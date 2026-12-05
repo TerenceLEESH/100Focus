@@ -126,6 +126,15 @@ class SessionController extends ChangeNotifier {
           'Usage Access is off. Session will run without pull-back shields.';
       return;
     }
+    // Ask for POST_NOTIFICATIONS so distraction nudges can heads-up.
+    if (!shieldStatus.notificationsEnabled) {
+      final granted = await AndroidShields.requestPostNotifications();
+      await refreshShieldStatus();
+      if (!granted && !shieldStatus.notificationsEnabled) {
+        shieldWarning =
+            'Notifications are off — distraction alerts will not show.';
+      }
+    }
     try {
       await AndroidShields.startShields();
     } catch (e) {

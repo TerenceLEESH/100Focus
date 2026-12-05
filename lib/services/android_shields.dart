@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Dart face of M3 hybrid Android shields (Usage Access pull-back + dialer
-/// exemption + DND priority).
+/// exemption + DND priority + distraction nudges).
 class AndroidShields {
   AndroidShields._();
 
@@ -47,6 +47,23 @@ class AndroidShields {
     await _channel.invokeMethod<void>('openNotificationPolicySettings');
   }
 
+  static Future<void> openAppNotificationSettings() async {
+    if (!isAndroid) return;
+    await _channel.invokeMethod<void>('openAppNotificationSettings');
+  }
+
+  /// Shows the Android 13+ POST_NOTIFICATIONS system dialog when needed.
+  /// Returns whether notifications are enabled afterward.
+  static Future<bool> requestPostNotifications() async {
+    if (!isAndroid) return true;
+    try {
+      final ok = await _channel.invokeMethod<bool>('requestPostNotifications');
+      return ok ?? false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
   static Future<void> startShields() async {
     if (!isAndroid) return;
     await _channel.invokeMethod<void>('startShields');
@@ -56,7 +73,6 @@ class AndroidShields {
     if (!isAndroid) return;
     await _channel.invokeMethod<void>('stopShields');
   }
-
 }
 
 class AndroidDistractionNudge {
@@ -74,6 +90,7 @@ class AndroidShieldStatus {
     required this.supported,
     required this.usageAccess,
     required this.notificationPolicyAccess,
+    required this.notificationsEnabled,
     required this.dialerPackage,
     required this.multiWindow,
     required this.lockTaskActive,
@@ -82,6 +99,7 @@ class AndroidShieldStatus {
   final bool supported;
   final bool usageAccess;
   final bool notificationPolicyAccess;
+  final bool notificationsEnabled;
   final String? dialerPackage;
   final bool multiWindow;
   final bool lockTaskActive;
@@ -90,6 +108,7 @@ class AndroidShieldStatus {
     supported: false,
     usageAccess: false,
     notificationPolicyAccess: false,
+    notificationsEnabled: false,
     dialerPackage: null,
     multiWindow: false,
     lockTaskActive: false,
@@ -100,6 +119,7 @@ class AndroidShieldStatus {
       supported: map['shieldsSupported'] == true,
       usageAccess: map['usageAccess'] == true,
       notificationPolicyAccess: map['notificationPolicyAccess'] == true,
+      notificationsEnabled: map['notificationsEnabled'] == true,
       dialerPackage: map['dialerPackage'] as String?,
       multiWindow: map['multiWindow'] == true,
       lockTaskActive: map['lockTaskActive'] == true,
@@ -111,6 +131,7 @@ class AndroidShieldStatus {
   AndroidShieldStatus copyWith({
     bool? usageAccess,
     bool? notificationPolicyAccess,
+    bool? notificationsEnabled,
     String? dialerPackage,
     bool? multiWindow,
     bool? lockTaskActive,
@@ -120,6 +141,8 @@ class AndroidShieldStatus {
       usageAccess: usageAccess ?? this.usageAccess,
       notificationPolicyAccess:
           notificationPolicyAccess ?? this.notificationPolicyAccess,
+      notificationsEnabled:
+          notificationsEnabled ?? this.notificationsEnabled,
       dialerPackage: dialerPackage ?? this.dialerPackage,
       multiWindow: multiWindow ?? this.multiWindow,
       lockTaskActive: lockTaskActive ?? this.lockTaskActive,
