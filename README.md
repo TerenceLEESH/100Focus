@@ -83,7 +83,7 @@ Bridge plan: MethodChannel / Pigeon between `SessionController` and platform loc
 
 ## Visual direction
 
-8-bit / pixel-art monochrome (black / white / gray). Press Start 2P typography, chunky chrome, schoolboy hero sprites (idle on home, run while focusing; B&W from user art). Motions: idle/run frame loops, timer pulse/blink, button press squash.
+8-bit / pixel-art monochrome (black / white / gray). Press Start 2P typography, chunky chrome, original schoolboy pixel hero matching the app icon (white bowl hair, gray fringe, chunky glasses — not third-party IP). Motions: character idle bounce/walk, timer pulse/blink, button press squash.
 
 ## License
 
