@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 import '../widgets/fold_scaffold.dart';
+import '../widgets/pixel_chrome.dart';
+import '../widgets/pixel_man.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.onContinue});
@@ -20,30 +22,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return FoldScaffold(
-      bottomBar: FilledButton(
+      bottomBar: PixelButton(
+        label: 'CONTINUE',
         onPressed: _ready ? widget.onContinue : null,
-        child: const Text('Continue'),
       ),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const BrandMark(hero: true),
-            const SizedBox(height: 28),
+            const PixelBrand(large: true),
+            const SizedBox(height: 16),
+            const Center(child: PixelMan(size: 88)),
+            const SizedBox(height: 20),
             Text(
-              'Hard to quit.\nHonest about limits.',
+              'HARD TO QUIT.\nHONEST ABOUT\nLIMITS.',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             Text(
-              'Third-party apps cannot true PIN-lock your phone. '
-              'We make quitting slow on purpose—and we name the escape hatches.',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: FocusColors.muted,
-                    height: 1.5,
-                  ),
+              'Third-party apps cannot true PIN-lock your phone. Quitting is slow on purpose.',
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 22),
             _HonestCheck(
               value: _checks[0],
               label: 'Not an OS passcode lockout.',
@@ -51,12 +51,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
             _HonestCheck(
               value: _checks[1],
-              label: 'Calls allowed. Messages silent. FaceTime blocked.',
+              label: 'Calls OK. Messages silent. FaceTime blocked.',
               onChanged: (v) => setState(() => _checks[1] = v),
             ),
             _HonestCheck(
               value: _checks[2],
-              label: 'Emergency exit is multi-step. Broken sessions are logged.',
+              label: 'Emergency exit is multi-step + logged.',
               onChanged: (v) => setState(() => _checks[2] = v),
             ),
           ],
@@ -83,32 +83,26 @@ class _HonestCheck extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(
         onTap: () => onChanged(!value),
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-          decoration: BoxDecoration(
-            color: FocusColors.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: value ? FocusColors.white : FocusColors.line,
-              width: value ? 1.4 : 1,
-            ),
-          ),
+        child: PixelPanel(
+          selected: value,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                value ? Icons.check_box : Icons.check_box_outline_blank,
-                color: value ? FocusColors.white : FocusColors.muted,
-                size: 22,
+              Text(
+                value ? '[X]' : '[ ]',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: value ? FocusColors.black : FocusColors.white,
+                      fontSize: 10,
+                    ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   label,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: FocusColors.white,
-                        height: 1.35,
+                        color: value ? FocusColors.black : FocusColors.white,
+                        fontSize: 8,
                       ),
                 ),
               ),

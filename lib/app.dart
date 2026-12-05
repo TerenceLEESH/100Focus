@@ -67,7 +67,7 @@ class _HundredFocusAppState extends State<HundredFocusApp> {
     final c = _controller;
     if (c == null) {
       return const Scaffold(
-        body: const Center(child: CircularProgressIndicator()),
+        body: Center(child: CircularProgressIndicator()),
       );
     }
 

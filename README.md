@@ -83,7 +83,7 @@ Bridge plan: MethodChannel / Pigeon between `SessionController` and platform loc
 
 ## Visual direction
 
-Strict monochrome (black / white / gray). Fraunces display + Outfit sans. No mint, peach, or purple accents.
+8-bit / pixel-art monochrome (black / white / gray). Press Start 2P typography, chunky chrome, original Mega Man–inspired pixel hero (CustomPainter idle bounce). Motions: character idle, timer pulse/blink, button press squash.
 
 ## License
 

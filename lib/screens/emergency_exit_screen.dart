@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/session.dart';
 import '../state/session_controller.dart';
-import '../theme/app_theme.dart';
 import '../widgets/fold_scaffold.dart';
+import '../widgets/pixel_chrome.dart';
 
 class EmergencyExitScreen extends StatefulWidget {
   const EmergencyExitScreen({super.key, required this.controller});
@@ -41,7 +41,10 @@ class _EmergencyExitScreenState extends State<EmergencyExitScreen> {
             children: [
               TextButton(
                 onPressed: c.cancelEmergencyExit,
-                child: const Text('← Back to session'),
+                child: Text(
+                  '< BACK',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
             ],
           ),
@@ -59,7 +62,7 @@ class _EmergencyExitScreenState extends State<EmergencyExitScreen> {
                   final ok = await c.submitEmergencyPhrase(_phrase.text);
                   if (!ok && mounted) {
                     setState(
-                      () => _error = 'Type the phrase exactly to continue.',
+                      () => _error = 'Type the phrase exactly.',
                     );
                   }
                 },
@@ -83,21 +86,18 @@ class _ConfirmStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'End focus early?',
+          'END FOCUS\nEARLY?',
           style: Theme.of(context).textTheme.headlineMedium,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         Text(
-          'This marks the session BROKEN. Quitting is slow on purpose—not a trap, not a one-tap give up.',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: FocusColors.muted,
-                height: 1.5,
-              ),
+          'Marks session BROKEN. Quitting is slow on purpose.',
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
         const Spacer(),
-        FilledButton(
+        PixelButton(
+          label: 'YES - CONTINUE',
           onPressed: onConfirm,
-          child: const Text('Yes — continue emergency exit'),
         ),
       ],
     );
@@ -117,22 +117,18 @@ class _WaitStep extends StatelessWidget {
         const Spacer(),
         Text(
           'WAIT',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                letterSpacing: 2.4,
-                color: FocusColors.muted,
-              ),
+          style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 16),
         Text(
           format(remaining),
-          style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                color: FocusColors.white,
+          style: Theme.of(context).textTheme.displayMedium?.copyWith(
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
         ),
         const SizedBox(height: 16),
         Text(
-          'Wrong-password energy. No shortcuts.',
+          'Wrong-password energy.',
           style: Theme.of(context).textTheme.bodyMedium,
           textAlign: TextAlign.center,
         ),
@@ -159,22 +155,20 @@ class _PhraseStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Type to confirm',
+          'TYPE TO\nCONFIRM',
           style: Theme.of(context).textTheme.headlineMedium,
         ),
         const SizedBox(height: 12),
         Text(
           'Enter exactly:\n${SessionController.emergencyPhrase}',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: FocusColors.muted,
-                height: 1.5,
-              ),
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
         TextField(
           controller: controller,
           autocorrect: false,
           textCapitalization: TextCapitalization.characters,
+          style: Theme.of(context).textTheme.titleMedium,
           decoration: InputDecoration(
             hintText: SessionController.emergencyPhrase,
             errorText: error,
@@ -182,9 +176,9 @@ class _PhraseStep extends StatelessWidget {
           onSubmitted: (_) => onSubmit(),
         ),
         const Spacer(),
-        FilledButton(
+        PixelButton(
+          label: 'BREAK SESSION',
           onPressed: onSubmit,
-          child: const Text('Break session'),
         ),
       ],
     );

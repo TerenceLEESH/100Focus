@@ -4,6 +4,8 @@ import '../state/session_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/duration_picker.dart';
 import '../widgets/fold_scaffold.dart';
+import '../widgets/pixel_chrome.dart';
+import '../widgets/pixel_man.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -24,7 +26,7 @@ class HomeScreen extends StatelessWidget {
           topBar: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Expanded(child: BrandMark(large: true)),
+              const Expanded(child: PixelBrand(large: true)),
               IconButton(
                 tooltip: 'History',
                 onPressed: onOpenHistory,
@@ -37,37 +39,36 @@ class HomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Commit mode · no casual give up',
+                'COMMIT MODE - NO CASUAL GIVE UP',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 10),
-              FilledButton(
+              PixelButton(
+                label: 'START COMMIT',
                 onPressed: controller.startCommitSession,
-                child: const Text('Start Commit session'),
               ),
             ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const Center(child: PixelMan(size: 72)),
+              const SizedBox(height: 18),
               Text(
-                'Stay off the phone.',
+                'STAY OFF THE\nPHONE.',
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Text(
                 'Calls only. Pick how long you commit.',
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: FocusColors.muted,
-                    ),
+                style: Theme.of(context).textTheme.bodyMedium,
               ),
-              const SizedBox(height: 36),
+              const SizedBox(height: 28),
               Text(
                 'DURATION',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      letterSpacing: 1.4,
-                      color: FocusColors.mintDim,
+                      letterSpacing: 1,
                     ),
               ),
               const SizedBox(height: 12),

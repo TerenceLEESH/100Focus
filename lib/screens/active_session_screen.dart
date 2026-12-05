@@ -4,6 +4,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../state/session_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/fold_scaffold.dart';
+import '../widgets/pixel_chrome.dart';
+import '../widgets/pixel_man.dart';
 
 class ActiveSessionScreen extends StatefulWidget {
   const ActiveSessionScreen({super.key, required this.controller});
@@ -15,21 +17,21 @@ class ActiveSessionScreen extends StatefulWidget {
 }
 
 class _ActiveSessionScreenState extends State<ActiveSessionScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _breathe;
+    with TickerProviderStateMixin {
+  late final AnimationController _blink;
 
   @override
   void initState() {
     super.initState();
-    _breathe = AnimationController(
+    _blink = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 5),
+      duration: const Duration(milliseconds: 900),
     )..repeat(reverse: true);
   }
 
   @override
   void dispose() {
-    _breathe.dispose();
+    _blink.dispose();
     super.dispose();
   }
 
@@ -48,9 +50,7 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
       if (!ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              'Phone affordance stub — dialer exemption lands with Android/iOS shield modules.',
-            ),
+            content: Text('Phone stub — dialer exemption later.'),
           ),
         );
       }
@@ -58,9 +58,7 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Phone affordance stub — native dialer exemption not wired yet.',
-          ),
+          content: Text('Phone stub — native dialer not wired yet.'),
         ),
       );
     }
@@ -77,45 +75,44 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
             children: [
               const Align(
                 alignment: Alignment.centerLeft,
-                child: BrandMark(),
+                child: PixelBrand(),
               ),
-              const Spacer(flex: 2),
+              const Spacer(flex: 1),
+              const PixelMan(size: 110),
+              const SizedBox(height: 18),
               FadeTransition(
-                opacity: Tween(begin: 0.45, end: 0.9).animate(
-                  CurvedAnimation(parent: _breathe, curve: Curves.easeInOut),
+                opacity: Tween(begin: 0.35, end: 1.0).animate(
+                  CurvedAnimation(parent: _blink, curve: Curves.easeInOut),
                 ),
                 child: Text(
                   'STILL FOCUSING',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        letterSpacing: 2.4,
+                        letterSpacing: 1,
                         color: FocusColors.muted,
                       ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
               ScaleTransition(
-                scale: Tween(begin: 0.985, end: 1.0).animate(
-                  CurvedAnimation(parent: _breathe, curve: Curves.easeInOut),
+                scale: Tween(begin: 0.97, end: 1.0).animate(
+                  CurvedAnimation(parent: _blink, curve: Curves.easeInOut),
                 ),
                 child: Text(
                   _format(c.remaining),
-                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
+                  style: Theme.of(context).textTheme.displayMedium?.copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()],
-                        letterSpacing: -2.5,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 28,
                       ),
                 ),
               ),
-              const Spacer(flex: 3),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: _openPhone,
-                  icon: const Icon(Icons.phone_outlined),
-                  label: const Text('Phone'),
-                ),
+              const Spacer(flex: 2),
+              PixelButton(
+                label: 'PHONE',
+                filled: false,
+                icon: Icons.phone_outlined,
+                onPressed: _openPhone,
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               TextButton(
                 onPressed: c.beginEmergencyExit,
                 style: TextButton.styleFrom(
@@ -125,11 +122,10 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: Text(
-                  'Emergency exit',
+                  'emergency exit',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: FocusColors.line,
-                        fontSize: 11,
-                        letterSpacing: 0.2,
+                        fontSize: 7,
                       ),
                 ),
               ),
