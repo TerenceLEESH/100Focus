@@ -6,7 +6,7 @@ import '../models/session.dart';
 import '../services/android_shields.dart';
 import '../services/session_store.dart';
 
-/// Shared session FSM. M3 Android hybrid shields start/stop at session edges.
+/// Shared session FSM. Countdown is wall-clock based and survives app restarts.
 class SessionController extends ChangeNotifier {
   SessionController(this._store);
 
@@ -33,6 +33,7 @@ class SessionController extends ChangeNotifier {
     onboardingSeen = _store.hasSeenOnboarding;
     history = _store.loadHistory();
     await refreshShieldStatus();
+    await _restoreActiveSession();
     notifyListeners();
   }
 
@@ -58,25 +59,7 @@ class SessionController extends ChangeNotifier {
     _cancelTimers();
     shieldWarning = null;
     await refreshShieldStatus();
-
-    if (AndroidShields.isAndroid) {
-      if (!shieldStatus.usageAccess) {
-        shieldWarning =
-            'Usage Access is off. Session will run without pull-back shields.';
-      } else {
-        try {
-          await AndroidShields.startShields();
-        } catch (e) {
-          shieldWarning = 'Shields failed to arm: $e';
-        }
-      }
-      if (shieldStatus.multiWindow) {
-        shieldWarning = [
-          ?shieldWarning,
-          'Multi-window is active — pull-back still applies OS-wide.',
-        ].join(' ');
-      }
-    }
+    await _armShieldsIfPossible();
 
     active = FocusSession(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -85,16 +68,63 @@ class SessionController extends ChangeNotifier {
     );
     remaining = selectedDuration;
     phase = SessionPhase.active;
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
+    await _store.saveActiveSession(active!);
+    _startTicker();
     notifyListeners();
+  }
+
+  Future<void> _restoreActiveSession() async {
+    final saved = _store.loadActiveSession();
+    if (saved == null) return;
+
+    active = saved;
+    selectedDuration = saved.plannedDuration;
+    remaining = saved.remainingOf(saved.plannedDuration);
+
+    if (remaining == Duration.zero) {
+      // Time elapsed while the app was dead — complete as finished.
+      await _finish(SessionOutcome.completed);
+      return;
+    }
+
+    phase = SessionPhase.active;
+    shieldWarning = null;
+    await _armShieldsIfPossible();
+    _startTicker();
+  }
+
+  Future<void> _armShieldsIfPossible() async {
+    if (!AndroidShields.isAndroid) return;
+    if (!shieldStatus.usageAccess) {
+      shieldWarning =
+          'Usage Access is off. Session will run without pull-back shields.';
+      return;
+    }
+    try {
+      await AndroidShields.startShields();
+    } catch (e) {
+      shieldWarning = 'Shields failed to arm: $e';
+    }
+    if (shieldStatus.multiWindow) {
+      shieldWarning = [
+        ?shieldWarning,
+        'Multi-window is active — pull-back still applies OS-wide.',
+      ].join(' ');
+    }
+  }
+
+  void _startTicker() {
+    _tick?.cancel();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
   }
 
   void _onTick() {
     final session = active;
     if (session == null || phase != SessionPhase.active) return;
+    // Wall clock: remaining shrinks even if the app was closed.
     remaining = session.remainingOf(session.plannedDuration);
     if (remaining == Duration.zero) {
-      _finish(SessionOutcome.completed);
+      unawaited(_finish(SessionOutcome.completed));
       return;
     }
     notifyListeners();
@@ -160,6 +190,7 @@ class SessionController extends ChangeNotifier {
     session.endedAt = DateTime.now();
     session.outcome = outcome;
     phase = SessionPhase.complete;
+    await _store.clearActiveSession();
     notifyListeners();
     await _store.saveSession(session);
     history = _store.loadHistory();
@@ -169,6 +200,7 @@ class SessionController extends ChangeNotifier {
   Future<void> returnHome() async {
     _cancelTimers();
     await _disarmShields();
+    await _store.clearActiveSession();
     active = null;
     remaining = Duration.zero;
     emergencyRemaining = Duration.zero;
@@ -196,8 +228,8 @@ class SessionController extends ChangeNotifier {
   @override
   void dispose() {
     _cancelTimers();
-    // Fire-and-forget; dispose can't be async.
-    unawaited(_disarmShields());
+    // Do not clear the persisted active session or disarm shields here —
+    // process death / background should keep the Commit timer alive.
     super.dispose();
   }
 }
