@@ -63,7 +63,7 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
                   CurvedAnimation(parent: _blink, curve: Curves.easeInOut),
                 ),
                 child: Text(
-                  'STILL FOCUSING',
+                  'FOCUSING',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         letterSpacing: 1,
                         color: FocusColors.muted,
@@ -82,12 +82,6 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
                         fontSize: 28,
                       ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Incoming calls can ring through.\nNo dialer in this screen.',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
               ),
               const Spacer(flex: 3),
               TextButton(

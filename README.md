@@ -50,7 +50,7 @@ flutter test
 ## What’s in this skeleton (M1)
 
 - Home with **100Focus** brand, duration picker (25 / 45 / 90 / custom), **Start Commit session**
-- Active lock UI: countdown, calm empty state, incoming-calls note (no dialer button), no primary Give Up
+- Active lock UI: countdown, calm empty state, no primary Give Up
 - Emergency exit: confirm → 30s wait → type `I AM ENDING FOCUS EARLY` → session **BROKEN**
 - Session complete screen + local history (`shared_preferences`)
 - Honest onboarding copy about OS limits
