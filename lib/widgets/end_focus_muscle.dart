@@ -1,7 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
-/// Idle-standing muscle hero for the END FOCUS EARLY confirm step.
-/// Soft bounce + breath squash so he feels alive without looking frantic.
+/// Idle muscle hero for END FOCUS EARLY — slight side-to-side swing only.
 class EndFocusMuscle extends StatefulWidget {
   const EndFocusMuscle({
     super.key,
@@ -25,7 +26,7 @@ class _EndFocusMuscleState extends State<EndFocusMuscle>
     super.initState();
     _idle = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 1400),
     );
     if (widget.animate) {
       _idle.repeat(reverse: true);
@@ -55,19 +56,13 @@ class _EndFocusMuscleState extends State<EndFocusMuscle>
       animation: _idle,
       builder: (context, child) {
         final t =
-            widget.animate ? Curves.easeInOut.transform(_idle.value) : 0.0;
-        // Standing idle: rise a few px, slight squash, tiny sway.
-        final lift = -4.0 * t;
-        final scaleY = 1.0 - 0.03 * t;
-        final scaleX = 1.0 + 0.02 * t;
-        final sway = 1.2 * (t - 0.5);
-        return Transform.translate(
-          offset: Offset(sway, lift),
-          child: Transform(
-            alignment: Alignment.bottomCenter,
-            transform: Matrix4.diagonal3Values(scaleX, scaleY, 1),
-            child: child,
-          ),
+            widget.animate ? Curves.easeInOut.transform(_idle.value) : 0.5;
+        // Small pendulum swing only (±~2°).
+        final angle = (t - 0.5) * 2 * (2 * math.pi / 180);
+        return Transform.rotate(
+          angle: angle,
+          alignment: Alignment.bottomCenter,
+          child: child,
         );
       },
       child: Image(
