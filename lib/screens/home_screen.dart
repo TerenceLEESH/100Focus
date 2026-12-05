@@ -53,7 +53,7 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Center(child: PixelMan(size: 72)),
+              const Center(child: PixelMan(size: 96)),
               const SizedBox(height: 18),
               Text(
                 'STAY OFF THE\nPHONE.',
