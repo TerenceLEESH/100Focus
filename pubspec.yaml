@@ -2,7 +2,7 @@ name: hundred_focus
 description: "Hard-commitment focus sessions — calls only"
 publish_to: 'none'
 
-version: 1.0.0+8
+version: 1.0.0+9
 
 environment:
   sdk: ^3.14.2
