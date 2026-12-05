@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../state/session_controller.dart';
 import '../theme/app_theme.dart';
@@ -43,27 +42,6 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
     return '$m:$s';
   }
 
-  Future<void> _openPhone() async {
-    final uri = Uri(scheme: 'tel');
-    try {
-      final ok = await launchUrl(uri);
-      if (!ok && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Phone stub — dialer exemption later.'),
-          ),
-        );
-      }
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Phone stub — native dialer not wired yet.'),
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
@@ -77,7 +55,7 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
                 alignment: Alignment.centerLeft,
                 child: PixelBrand(),
               ),
-              const Spacer(flex: 1),
+              const Spacer(flex: 2),
               const PixelMan(size: 110),
               const SizedBox(height: 18),
               FadeTransition(
@@ -105,14 +83,13 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
                       ),
                 ),
               ),
-              const Spacer(flex: 2),
-              PixelButton(
-                label: 'PHONE',
-                filled: false,
-                icon: Icons.phone_outlined,
-                onPressed: _openPhone,
+              const SizedBox(height: 12),
+              Text(
+                'Incoming calls can ring through.\nNo dialer in this screen.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
               ),
-              const SizedBox(height: 16),
+              const Spacer(flex: 3),
               TextButton(
                 onPressed: c.beginEmergencyExit,
                 style: TextButton.styleFrom(

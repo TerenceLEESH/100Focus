@@ -51,7 +51,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
             _HonestCheck(
               value: _checks[1],
-              label: 'Calls OK. Messages silent. FaceTime blocked.',
+              label: 'Incoming calls OK. Messages silent. FaceTime blocked.',
               onChanged: (v) => setState(() => _checks[1] = v),
             ),
             _HonestCheck(
