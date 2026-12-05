@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/session.dart';
 import '../state/session_controller.dart';
+import '../widgets/end_focus_muscle.dart';
 import '../widgets/fold_scaffold.dart';
 import '../widgets/pixel_chrome.dart';
 
@@ -90,15 +91,7 @@ class _ConfirmStep extends StatelessWidget {
           style: Theme.of(context).textTheme.headlineMedium,
         ),
         const SizedBox(height: 16),
-        const Center(
-          child: Image(
-            image: AssetImage('assets/images/end_focus_muscle.png'),
-            height: 168,
-            filterQuality: FilterQuality.none,
-            isAntiAlias: false,
-            gaplessPlayback: true,
-          ),
-        ),
+        const Center(child: EndFocusMuscle(height: 168)),
         const SizedBox(height: 14),
         Text(
           'Marks session BROKEN. Quitting is slow on purpose.',
