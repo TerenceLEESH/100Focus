@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -24,7 +23,7 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
     super.initState();
     _breathe = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 4),
+      duration: const Duration(seconds: 5),
     )..repeat(reverse: true);
   }
 
@@ -82,34 +81,30 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
               ),
               const Spacer(flex: 2),
               FadeTransition(
-                opacity: Tween(begin: 0.55, end: 1.0).animate(
+                opacity: Tween(begin: 0.45, end: 0.9).animate(
                   CurvedAnimation(parent: _breathe, curve: Curves.easeInOut),
                 ),
                 child: Text(
-                  'Still focusing',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: FocusColors.mist,
-                        letterSpacing: 1.2,
+                  'STILL FOCUSING',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        letterSpacing: 2.4,
+                        color: FocusColors.muted,
                       ),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
               ScaleTransition(
-                scale: Tween(begin: 0.98, end: 1.0).animate(
+                scale: Tween(begin: 0.985, end: 1.0).animate(
                   CurvedAnimation(parent: _breathe, curve: Curves.easeInOut),
                 ),
                 child: Text(
                   _format(c.remaining),
                   style: Theme.of(context).textTheme.displayLarge?.copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()],
-                        letterSpacing: -2,
+                        letterSpacing: -2.5,
+                        fontWeight: FontWeight.w600,
                       ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Calm empty state. No give up button.',
-                style: Theme.of(context).textTheme.bodyMedium,
               ),
               const Spacer(flex: 3),
               SizedBox(
@@ -120,22 +115,22 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
                   label: const Text('Phone'),
                 ),
               ),
-              const SizedBox(height: 20),
-              Align(
-                alignment: Alignment.center,
-                child: TextButton(
-                  onPressed: c.beginEmergencyExit,
-                  style: TextButton.styleFrom(
-                    foregroundColor: FocusColors.line,
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  child: Text(
-                    'Emergency exit',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: FocusColors.mintDim.withValues(alpha: 0.55),
-                          fontSize: 12,
-                        ),
-                  ),
+              const SizedBox(height: 18),
+              TextButton(
+                onPressed: c.beginEmergencyExit,
+                style: TextButton.styleFrom(
+                  foregroundColor: FocusColors.line,
+                  visualDensity: VisualDensity.compact,
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  'Emergency exit',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: FocusColors.line,
+                        fontSize: 11,
+                        letterSpacing: 0.2,
+                      ),
                 ),
               ),
             ],

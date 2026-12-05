@@ -34,9 +34,7 @@ class SessionCompleteScreen extends StatelessWidget {
           const Spacer(),
           Text(
             broken ? 'Session broken' : 'Session complete',
-            style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                  color: broken ? FocusColors.broken : FocusColors.completed,
-                ),
+            style: Theme.of(context).textTheme.displayMedium,
           ),
           const SizedBox(height: 14),
           Text(
@@ -44,8 +42,8 @@ class SessionCompleteScreen extends StatelessWidget {
                 ? 'You ended early after the emergency path. Logged honestly—no shame, just data.'
                 : 'You stayed the distance. Phone stayed out of the way.',
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: FocusColors.mist,
-                  height: 1.45,
+                  color: FocusColors.muted,
+                  height: 1.5,
                 ),
           ),
           const SizedBox(height: 28),
@@ -55,7 +53,6 @@ class SessionCompleteScreen extends StatelessWidget {
             label: 'Outcome',
             value: broken ? 'BROKEN' : 'COMPLETED',
             emphasize: true,
-            color: broken ? FocusColors.broken : FocusColors.completed,
           ),
           const Spacer(flex: 2),
         ],
@@ -69,13 +66,11 @@ class _StatRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.emphasize = false,
-    this.color,
   });
 
   final String label;
   final String value;
   final bool emphasize;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -89,8 +84,9 @@ class _StatRow extends StatelessWidget {
           Text(
             value,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: color ?? FocusColors.bone,
+                  color: FocusColors.white,
                   fontWeight: emphasize ? FontWeight.w700 : FontWeight.w600,
+                  letterSpacing: emphasize ? 1.0 : 0,
                 ),
           ),
         ],

@@ -20,7 +20,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return FoldScaffold(
-      topBar: const BrandMark(large: true),
       bottomBar: FilledButton(
         onPressed: _ready ? widget.onContinue : null,
         child: const Text('Continue'),
@@ -29,36 +28,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const BrandMark(hero: true),
+            const SizedBox(height: 28),
             Text(
-              'Hard to quit. Honest about limits.',
+              'Hard to quit.\nHonest about limits.',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Text(
               'Third-party apps cannot true PIN-lock your phone. '
-              '100Focus blocks distracting apps for a session and makes quitting slow on purpose—but you can still revoke permissions, force-stop, or reboot.',
+              'We make quitting slow on purpose—and we name the escape hatches.',
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: FocusColors.mist,
-                    height: 1.45,
+                    color: FocusColors.muted,
+                    height: 1.5,
                   ),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 32),
             _HonestCheck(
               value: _checks[0],
-              label:
-                  'I understand 100Focus is not an OS passcode lockout.',
+              label: 'Not an OS passcode lockout.',
               onChanged: (v) => setState(() => _checks[0] = v),
             ),
             _HonestCheck(
               value: _checks[1],
-              label:
-                  'Phone calls stay available. Messages stay silent; FaceTime and other chat are treated as distractions.',
+              label: 'Calls allowed. Messages silent. FaceTime blocked.',
               onChanged: (v) => setState(() => _checks[1] = v),
             ),
             _HonestCheck(
               value: _checks[2],
-              label:
-                  'Emergency exit exists but is multi-step and slow. Broken sessions are logged honestly.',
+              label: 'Emergency exit is multi-step. Broken sessions are logged.',
               onChanged: (v) => setState(() => _checks[2] = v),
             ),
           ],
@@ -82,25 +80,26 @@ class _HonestCheck extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: InkWell(
         onTap: () => onChanged(!value),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
           decoration: BoxDecoration(
             color: FocusColors.surface,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: value ? FocusColors.mintDim : FocusColors.line,
+              color: value ? FocusColors.white : FocusColors.line,
+              width: value ? 1.4 : 1,
             ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
-                value ? Icons.check_circle : Icons.circle_outlined,
-                color: value ? FocusColors.mint : FocusColors.mist,
+                value ? Icons.check_box : Icons.check_box_outline_blank,
+                color: value ? FocusColors.white : FocusColors.muted,
                 size: 22,
               ),
               const SizedBox(width: 12),
@@ -108,8 +107,8 @@ class _HonestCheck extends StatelessWidget {
                 child: Text(
                   label,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: FocusColors.bone,
-                        height: 1.4,
+                        color: FocusColors.white,
+                        height: 1.35,
                       ),
                 ),
               ),

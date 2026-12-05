@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 
 /// Fold-aware shell: narrow (cover) vs wide (main / unfolded).
-/// Treats large width as more breathing room — same mission, not a dashboard.
 class FoldScaffold extends StatelessWidget {
   const FoldScaffold({
     super.key,
@@ -31,12 +30,12 @@ class FoldScaffold extends StatelessWidget {
     return DecoratedBox(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
           colors: [
-            Color(0xFF0B1210),
-            Color(0xFF0E1A16),
-            Color(0xFF0B1418),
+            FocusColors.nearBlack,
+            FocusColors.black,
+            Color(0xFF050505),
           ],
         ),
       ),
@@ -47,14 +46,14 @@ class FoldScaffold extends StatelessWidget {
             padding: padding ??
                 EdgeInsets.symmetric(
                   horizontal: wide ? 48 : 24,
-                  vertical: wide ? 28 : 16,
+                  vertical: wide ? 28 : 18,
                 ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (topBar != null) ...[
                   topBar!,
-                  SizedBox(height: wide ? 28 : 20),
+                  SizedBox(height: wide ? 32 : 24),
                 ],
                 Expanded(
                   child: hingeSafe
@@ -89,27 +88,25 @@ class FoldScaffold extends StatelessWidget {
 }
 
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.large = false});
+  const BrandMark({super.key, this.large = false, this.hero = false});
 
   final bool large;
+  final bool hero;
 
   @override
   Widget build(BuildContext context) {
-    final style = large
-        ? Theme.of(context).textTheme.displayMedium
-        : Theme.of(context).textTheme.headlineMedium;
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: '100',
-            style: style?.copyWith(color: FocusColors.mint),
-          ),
-          TextSpan(
-            text: 'Focus',
-            style: style?.copyWith(color: FocusColors.bone),
-          ),
-        ],
+    final theme = Theme.of(context).textTheme;
+    final style = hero
+        ? theme.displayLarge
+        : large
+            ? theme.displayMedium
+            : theme.headlineMedium;
+    return Text(
+      '100Focus',
+      style: style?.copyWith(
+        color: FocusColors.white,
+        fontWeight: FontWeight.w700,
+        letterSpacing: hero ? -1.6 : -1.0,
       ),
     );
   }

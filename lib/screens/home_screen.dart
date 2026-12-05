@@ -22,51 +22,58 @@ class HomeScreen extends StatelessWidget {
       builder: (context, _) {
         return FoldScaffold(
           topBar: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Expanded(child: BrandMark(large: true)),
               IconButton(
                 tooltip: 'History',
                 onPressed: onOpenHistory,
                 icon: const Icon(Icons.history_rounded),
-                color: FocusColors.mist,
+                color: FocusColors.muted,
               ),
             ],
           ),
-          bottomBar: FilledButton(
-            onPressed: controller.startCommitSession,
-            child: const Text('Start Commit session'),
+          bottomBar: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Commit mode · no casual give up',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 10),
+              FilledButton(
+                onPressed: controller.startCommitSession,
+                child: const Text('Start Commit session'),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Stay off the phone. Calls only.',
+                'Stay off the phone.',
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Text(
-                'Pick a duration. Shields and OS blockers arrive in a later milestone—this build proves the commitment UX.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      height: 1.4,
+                'Calls only. Pick how long you commit.',
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: FocusColors.muted,
                     ),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 36),
               Text(
-                'Duration',
-                style: Theme.of(context).textTheme.titleMedium,
+                'DURATION',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      letterSpacing: 1.4,
+                      color: FocusColors.mintDim,
+                    ),
               ),
               const SizedBox(height: 12),
               DurationPicker(
                 selected: controller.selectedDuration,
                 onChanged: controller.setDuration,
-              ),
-              const Spacer(),
-              Text(
-                'Commit mode · no casual give up',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: FocusColors.mintDim,
-                      letterSpacing: 0.3,
-                    ),
               ),
             ],
           ),

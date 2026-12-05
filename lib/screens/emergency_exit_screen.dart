@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 
 import '../models/session.dart';
@@ -91,16 +90,12 @@ class _ConfirmStep extends StatelessWidget {
         Text(
           'This marks the session BROKEN. Quitting is slow on purpose—not a trap, not a one-tap give up.',
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: FocusColors.mist,
-                height: 1.45,
+                color: FocusColors.muted,
+                height: 1.5,
               ),
         ),
         const Spacer(),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: FocusColors.broken,
-            foregroundColor: FocusColors.ink,
-          ),
           onPressed: onConfirm,
           child: const Text('Yes — continue emergency exit'),
         ),
@@ -121,17 +116,17 @@ class _WaitStep extends StatelessWidget {
       children: [
         const Spacer(),
         Text(
-          'Wait',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: FocusColors.mist,
-                letterSpacing: 1.4,
+          'WAIT',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                letterSpacing: 2.4,
+                color: FocusColors.muted,
               ),
         ),
         const SizedBox(height: 16),
         Text(
           format(remaining),
           style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                color: FocusColors.broken,
+                color: FocusColors.white,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
         ),
@@ -171,8 +166,8 @@ class _PhraseStep extends StatelessWidget {
         Text(
           'Enter exactly:\n${SessionController.emergencyPhrase}',
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: FocusColors.mist,
-                height: 1.45,
+                color: FocusColors.muted,
+                height: 1.5,
               ),
         ),
         const SizedBox(height: 24),
@@ -188,10 +183,6 @@ class _PhraseStep extends StatelessWidget {
         ),
         const Spacer(),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: FocusColors.broken,
-            foregroundColor: FocusColors.ink,
-          ),
           onPressed: onSubmit,
           child: const Text('Break session'),
         ),

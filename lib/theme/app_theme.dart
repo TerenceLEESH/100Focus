@@ -1,71 +1,81 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Visual direction: deep ink + cool mint — calm commitment, not purple-AI or cream cliché.
+/// Strict monochrome: black, white, gray only.
 abstract final class FocusColors {
-  static const ink = Color(0xFF0B1210);
-  static const inkElevated = Color(0xFF121A17);
-  static const surface = Color(0xFF17201C);
-  static const mist = Color(0xFF9BB5A8);
-  static const mint = Color(0xFF5FE0B7);
-  static const mintDim = Color(0xFF2A6B56);
-  static const bone = Color(0xFFE8F0EB);
-  static const broken = Color(0xFFD4896A);
-  static const completed = Color(0xFF5FE0B7);
-  static const line = Color(0xFF2A3832);
+  static const black = Color(0xFF000000);
+  static const nearBlack = Color(0xFF0A0A0A);
+  static const elevated = Color(0xFF121212);
+  static const surface = Color(0xFF1C1C1C);
+  static const line = Color(0xFF2C2C2C);
+  static const muted = Color(0xFF8A8A8A);
+  static const soft = Color(0xFFB8B8B8);
+  static const white = Color(0xFFFFFFFF);
+
+  // Semantic aliases (all grayscale).
+  static const ink = black;
+  static const inkElevated = elevated;
+  static const mist = muted;
+  static const bone = white;
+  static const mint = white;
+  static const mintDim = Color(0xFF6A6A6A);
+  static const broken = soft;
+  static const completed = white;
 }
 
 ThemeData buildFocusTheme() {
-  final outfit = GoogleFonts.outfit();
-  final fraunces = GoogleFonts.fraunces();
+  final sans = GoogleFonts.outfit();
+  final display = GoogleFonts.fraunces();
 
-  TextStyle display(double size, {FontWeight weight = FontWeight.w600}) =>
-      fraunces.copyWith(
-        color: FocusColors.bone,
+  TextStyle headline(double size, {FontWeight weight = FontWeight.w600}) =>
+      display.copyWith(
+        color: FocusColors.white,
         fontSize: size,
         fontWeight: weight,
-        letterSpacing: -0.8,
+        letterSpacing: -1.0,
+        height: 1.1,
         decoration: TextDecoration.none,
       );
 
   TextStyle body(
     double size, {
-    Color color = FocusColors.mist,
+    Color color = FocusColors.muted,
     FontWeight weight = FontWeight.w400,
   }) =>
-      outfit.copyWith(
+      sans.copyWith(
         color: color,
         fontSize: size,
         fontWeight: weight,
+        height: 1.4,
         decoration: TextDecoration.none,
       );
 
   final textTheme = TextTheme(
-    displayLarge: display(52, weight: FontWeight.w600),
-    displayMedium: display(40, weight: FontWeight.w600),
-    headlineLarge: display(32),
-    headlineMedium: display(26, weight: FontWeight.w500),
-    titleLarge: body(20, color: FocusColors.bone, weight: FontWeight.w600),
-    titleMedium: body(16, color: FocusColors.bone, weight: FontWeight.w500),
-    bodyLarge: body(16, color: FocusColors.bone),
+    displayLarge: headline(56, weight: FontWeight.w600),
+    displayMedium: headline(42, weight: FontWeight.w600),
+    headlineLarge: headline(34),
+    headlineMedium: headline(28, weight: FontWeight.w500),
+    titleLarge: body(20, color: FocusColors.white, weight: FontWeight.w600),
+    titleMedium: body(16, color: FocusColors.white, weight: FontWeight.w500),
+    bodyLarge: body(16, color: FocusColors.soft),
     bodyMedium: body(14),
-    bodySmall: body(12),
-    labelLarge: body(14, color: FocusColors.ink, weight: FontWeight.w600)
-        .copyWith(letterSpacing: 0.4),
+    bodySmall: body(12, color: FocusColors.mintDim),
+    labelLarge: body(15, color: FocusColors.black, weight: FontWeight.w600)
+        .copyWith(letterSpacing: 0.2),
   );
 
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
-    scaffoldBackgroundColor: FocusColors.ink,
+    scaffoldBackgroundColor: FocusColors.black,
     colorScheme: const ColorScheme.dark(
-      surface: FocusColors.inkElevated,
-      primary: FocusColors.mint,
-      onPrimary: FocusColors.ink,
-      secondary: FocusColors.mintDim,
-      onSecondary: FocusColors.bone,
-      error: FocusColors.broken,
-      onSurface: FocusColors.bone,
+      surface: FocusColors.elevated,
+      primary: FocusColors.white,
+      onPrimary: FocusColors.black,
+      secondary: FocusColors.soft,
+      onSecondary: FocusColors.black,
+      error: FocusColors.soft,
+      onSurface: FocusColors.white,
     ),
     textTheme: textTheme,
     appBarTheme: AppBarTheme(
@@ -73,44 +83,53 @@ ThemeData buildFocusTheme() {
       elevation: 0,
       centerTitle: false,
       titleTextStyle: textTheme.titleLarge,
-      foregroundColor: FocusColors.bone,
+      foregroundColor: FocusColors.white,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: FocusColors.mint,
-        foregroundColor: FocusColors.ink,
-        minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        backgroundColor: FocusColors.white,
+        foregroundColor: FocusColors.black,
+        disabledBackgroundColor: FocusColors.surface,
+        disabledForegroundColor: FocusColors.mintDim,
+        minimumSize: const Size.fromHeight(54),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         textStyle: textTheme.labelLarge,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: FocusColors.mist,
-        minimumSize: const Size.fromHeight(48),
-        side: const BorderSide(color: FocusColors.line),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        foregroundColor: FocusColors.white,
+        minimumSize: const Size.fromHeight(50),
+        side: const BorderSide(color: FocusColors.white, width: 1.2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: FocusColors.mist),
+      style: TextButton.styleFrom(foregroundColor: FocusColors.muted),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: FocusColors.surface,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: FocusColors.line),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: FocusColors.line),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: FocusColors.mint),
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: FocusColors.white),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: FocusColors.soft),
       ),
     ),
     dividerColor: FocusColors.line,
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: FocusColors.white,
+    ),
   );
 }

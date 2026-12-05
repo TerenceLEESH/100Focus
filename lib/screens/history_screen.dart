@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/session.dart';
 import '../state/session_controller.dart';
@@ -30,10 +30,13 @@ class HistoryScreen extends StatelessWidget {
               IconButton(
                 onPressed: onBack,
                 icon: const Icon(Icons.arrow_back_rounded),
-                color: FocusColors.bone,
+                color: FocusColors.white,
               ),
               const SizedBox(width: 4),
-              Text('History', style: Theme.of(context).textTheme.headlineMedium),
+              Text(
+                'History',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
             ],
           ),
           child: items.isEmpty
@@ -41,7 +44,7 @@ class HistoryScreen extends StatelessWidget {
                   child: Text(
                     'No sessions yet.',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: FocusColors.mist,
+                          color: FocusColors.muted,
                         ),
                   ),
                 )
@@ -55,11 +58,7 @@ class HistoryScreen extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       title: Text(
                         '${s.plannedDuration.inMinutes} min · ${broken ? 'BROKEN' : 'COMPLETED'}',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: broken
-                                  ? FocusColors.broken
-                                  : FocusColors.completed,
-                            ),
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
                       subtitle: Text(
                         fmt.format(s.startedAt.toLocal()),

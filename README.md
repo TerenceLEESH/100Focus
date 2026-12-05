@@ -83,7 +83,7 @@ Bridge plan: MethodChannel / Pigeon between `SessionController` and platform loc
 
 ## Visual direction
 
-Deep ink backgrounds with cool mint accent (Fraunces + Outfit). Intentionally not purple-gradient “AI default” and not cream + terracotta cliché.
+Strict monochrome (black / white / gray). Fraunces display + Outfit sans. No mint, peach, or purple accents.
 
 ## License
 

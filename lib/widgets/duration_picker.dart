@@ -22,25 +22,22 @@ class DurationPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final isCustom = !presets.any((d) => d == selected);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
       children: [
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final d in presets)
-              _Chip(
-                label: '${d.inMinutes} min',
-                selected: selected == d,
-                onTap: () => onChanged(d),
-              ),
-            _Chip(
-              label: isCustom ? '${selected.inMinutes} min' : 'Custom',
-              selected: isCustom,
-              onTap: () => _pickCustom(context),
-            ),
-          ],
+        for (final d in presets)
+          _Chip(
+            label: '${d.inMinutes}',
+            suffix: 'min',
+            selected: selected == d,
+            onTap: () => onChanged(d),
+          ),
+        _Chip(
+          label: isCustom ? '${selected.inMinutes}' : 'Custom',
+          suffix: isCustom ? 'min' : null,
+          selected: isCustom,
+          onTap: () => _pickCustom(context),
         ),
       ],
     );
@@ -54,7 +51,7 @@ class DurationPicker extends StatelessWidget {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: FocusColors.inkElevated,
+          backgroundColor: FocusColors.elevated,
           title: const Text('Custom minutes'),
           content: TextField(
             controller: controller,
@@ -93,28 +90,52 @@ class _Chip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.suffix,
   });
 
   final String label;
+  final String? suffix;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? FocusColors.mint : FocusColors.surface,
-      borderRadius: BorderRadius.circular(12),
+      color: selected ? FocusColors.white : Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(
+          color: selected ? FocusColors.white : FocusColors.line,
+          width: 1.2,
+        ),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: selected ? FocusColors.ink : FocusColors.bone,
-                  fontWeight: FontWeight.w600,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: selected ? FocusColors.black : FocusColors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+              if (suffix != null) ...[
+                const SizedBox(width: 4),
+                Text(
+                  suffix!,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: selected
+                            ? FocusColors.black.withValues(alpha: 0.55)
+                            : FocusColors.muted,
+                      ),
                 ),
+              ],
+            ],
           ),
         ),
       ),
