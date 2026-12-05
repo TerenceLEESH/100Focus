@@ -46,17 +46,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             const SizedBox(height: 22),
             _HonestCheck(
               value: _checks[0],
-              label: 'Not an OS passcode lockout.',
+              label: 'Not an OS passcode lockout. Escape hatches remain.',
               onChanged: (v) => setState(() => _checks[0] = v),
             ),
             _HonestCheck(
               value: _checks[1],
-              label: 'Incoming calls OK. Messages silent. FaceTime blocked.',
+              label: 'Incoming calls OK. Messages silent. Chat blocked.',
               onChanged: (v) => setState(() => _checks[1] = v),
             ),
             _HonestCheck(
               value: _checks[2],
-              label: 'Emergency exit is multi-step + logged.',
+              label: 'Android: Usage Access pull-back + dialer exempt.',
               onChanged: (v) => setState(() => _checks[2] = v),
             ),
           ],

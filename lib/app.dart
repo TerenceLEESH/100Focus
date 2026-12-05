@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'models/session.dart';
 import 'screens/active_session_screen.dart';
+import 'screens/android_shield_setup_screen.dart';
 import 'screens/emergency_exit_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/home_screen.dart';
@@ -21,6 +22,7 @@ class HundredFocusApp extends StatefulWidget {
 class _HundredFocusAppState extends State<HundredFocusApp> {
   SessionController? _controller;
   bool _showHistory = false;
+  bool _showShields = false;
   String? _bootError;
 
   @override
@@ -83,10 +85,20 @@ class _HundredFocusAppState extends State<HundredFocusApp> {
             onBack: () => setState(() => _showHistory = false),
           );
         }
+        if (_showShields) {
+          return AndroidShieldSetupScreen(
+            onBack: () async {
+              await c.refreshShieldStatus();
+              if (!mounted) return;
+              setState(() => _showShields = false);
+            },
+          );
+        }
         return switch (c.phase) {
           SessionPhase.idle => HomeScreen(
               controller: c,
               onOpenHistory: () => setState(() => _showHistory = true),
+              onOpenShields: () => setState(() => _showShields = true),
             ),
           SessionPhase.active => ActiveSessionScreen(controller: c),
           SessionPhase.emergencyConfirm ||

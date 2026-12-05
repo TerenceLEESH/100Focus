@@ -83,6 +83,14 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen>
                       ),
                 ),
               ),
+              if (c.shieldWarning != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  c.shieldWarning!,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
               const Spacer(flex: 3),
               TextButton(
                 onPressed: c.beginEmergencyExit,

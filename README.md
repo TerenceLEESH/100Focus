@@ -4,7 +4,7 @@ Hard-commitment focus sessions for **iOS + Android** (fold-aware). Incoming phon
 
 **Package name:** `com.hundredfocus.app`  
 **Dart package:** `hundred_focus`  
-**MVP milestone:** M1 — session skeleton only (no real OS shields yet)
+**MVP milestone:** M3 — Android hybrid blockers (Usage Access pull-back)
 
 ## Product promise (honest)
 
@@ -13,8 +13,9 @@ Third-party apps **cannot** true PIN-lock the OS. 100Focus ships the strongest p
 - No primary “Give up” control
 - Multi-step emergency exit (confirm → wait → type phrase)
 - Broken sessions logged honestly
+- Android: Usage Access monitors foreground apps and pulls you back (default dialer exempt)
 
-Known OS escape hatches remain: revoke Screen Time / special access, force-stop, uninstall, reboot, Safe Mode, etc. See in-app onboarding.
+Known OS escape hatches remain: revoke Usage Access / special access, force-stop, uninstall, reboot, Safe Mode, OEM power menus, etc. See in-app shield setup + onboarding.
 
 ## Locked decisions
 
@@ -23,9 +24,9 @@ Known OS escape hatches remain: revoke Screen Time / special access, force-stop,
 | Name | 100Focus |
 | Stack | Flutter (iOS + Android, fold-aware) |
 | Android hardness | Hybrid (Play-safer) — not Accessibility-primary, not Samsung-only |
-| Calls | Allowed |
-| Messages / SMS | Silent (no banners) during session |
-| FaceTime / other chat | Blocked with distraction apps |
+| Calls | Allowed (dialer package exempt) |
+| Messages / SMS | Silent (DND priority when policy access granted) |
+| FaceTime / other chat | Blocked with distraction apps via pull-back |
 
 ## Run locally
 
@@ -40,6 +41,8 @@ flutter run -d ios
 flutter run -d android
 ```
 
+On Android, open the shield icon on Home → grant **Usage Access** (required) and **Do Not Disturb access** (recommended) before Commit.
+
 Useful checks:
 
 ```bash
@@ -47,43 +50,48 @@ flutter analyze
 flutter test
 ```
 
-## What’s in this skeleton (M1)
+## What’s shipped
 
-- Home with **100Focus** brand, duration picker (25 / 45 / 90 / custom), **Start Commit session**
-- Active lock UI: countdown, calm empty state, no primary Give Up
-- Emergency exit: confirm → 30s wait → type `I AM ENDING FOCUS EARLY` → session **BROKEN**
-- Session complete screen + local history (`shared_preferences`)
-- Honest onboarding copy about OS limits
-- Fold-aware layout basics (responsive / large-width breathing room)
+### M1 — session skeleton
+- Home with **100Focus** brand, duration picker, **Start Commit session**
+- Active lock UI + multi-step emergency exit → **BROKEN**
+- Session complete + local history
+- Honest onboarding + fold-aware layout
 
-## Architecture (future native shields)
+### M3 — Android hybrid blockers
+- MethodChannel `com.hundredfocus.app/android_lock`
+- Foreground `FocusMonitorService` using Usage Access; pulls 100Focus forward when a non-allowlisted app is focused
+- Default dialer / phone stack exemption for incoming calls
+- Optional DND priority filter (Messages quieter when policy access granted)
+- Digital Wellbeing helper deeplink
+- Optional Lock Task (pin) API
+- Multi-window awareness (warn; shields stay OS-wide)
+- In-app shield setup screen + escape-hatch copy
+
+## Architecture
 
 ```
-lib/                     # Flutter UI + session FSM
-  models/                # FocusSession, phases, outcomes
-  state/                 # SessionController (timer + emergency friction)
-  services/              # SessionStore (local history)
-  screens/               # Onboarding, home, active, emergency, complete, history
-  theme/                 # Visual direction (ink + mint)
-
-# Planned native modules (not in M1)
-ios/                     # + Screen Time extensions (FamilyControls / ManagedSettings / DeviceActivity)
-android/                 # + Usage Access / Wellbeing hybrid / dialer exemption / optional Lock Task
+lib/
+  services/android_shields.dart   # Dart bridge
+  screens/android_shield_setup_screen.dart
+  state/session_controller.dart   # starts/stops shields at session edges
+android/.../lock/
+  FocusShieldPlugin.kt
+  FocusMonitorService.kt
+  ShieldAllowlist.kt
 ```
-
-Bridge plan: MethodChannel / Pigeon between `SessionController` and platform lock modules. Session state machine stays in Dart; shields start/stop at session boundaries.
 
 | Milestone | Focus |
 | --- | --- |
-| M1 (this PR) | Session UX skeleton |
+| M1 | Session UX skeleton |
 | M2 | iOS Family Controls shields |
-| M3 | Android hybrid blockers + Fold continuity |
+| M3 (this) | Android hybrid blockers + Fold continuity |
 | M4 | Store policy hardening |
 | M5 | MVP freeze |
 
 ## Visual direction
 
-8-bit / pixel-art monochrome (black / white / gray). Press Start 2P typography, chunky chrome, original schoolboy pixel hero matching the app icon (white bowl hair, gray fringe, chunky glasses — not third-party IP). Motions: character idle bounce/walk, timer pulse/blink, button press squash.
+8-bit / pixel-art monochrome (black / white / gray). Press Start 2P typography, chunky chrome, original schoolboy pixel hero matching the app icon (white bowl hair, gray fringe, chunky glasses — not third-party IP).
 
 ## License
 

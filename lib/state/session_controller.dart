@@ -3,9 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/session.dart';
+import '../services/android_shields.dart';
 import '../services/session_store.dart';
 
-/// Shared session FSM. OS shields land in native modules later (M2/M3).
+/// Shared session FSM. M3 Android hybrid shields start/stop at session edges.
 class SessionController extends ChangeNotifier {
   SessionController(this._store);
 
@@ -21,6 +22,8 @@ class SessionController extends ChangeNotifier {
   Duration emergencyRemaining = Duration.zero;
   List<FocusSession> history = [];
   bool onboardingSeen = false;
+  AndroidShieldStatus shieldStatus = AndroidShieldStatus.unsupported;
+  String? shieldWarning;
 
   Timer? _tick;
   Timer? _emergencyTick;
@@ -29,6 +32,12 @@ class SessionController extends ChangeNotifier {
   Future<void> bootstrap() async {
     onboardingSeen = _store.hasSeenOnboarding;
     history = _store.loadHistory();
+    await refreshShieldStatus();
+    notifyListeners();
+  }
+
+  Future<void> refreshShieldStatus() async {
+    shieldStatus = await AndroidShields.getStatus();
     notifyListeners();
   }
 
@@ -44,8 +53,34 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void startCommitSession() {
+  /// Starts Commit mode. On Android, arms hybrid shields when Usage Access is on.
+  Future<void> startCommitSession({bool preferLockTask = false}) async {
     _cancelTimers();
+    shieldWarning = null;
+    await refreshShieldStatus();
+
+    if (AndroidShields.isAndroid) {
+      if (!shieldStatus.usageAccess) {
+        shieldWarning =
+            'Usage Access is off. Session will run without pull-back shields.';
+      } else {
+        try {
+          await AndroidShields.startShields();
+          if (preferLockTask) {
+            await AndroidShields.startLockTask();
+          }
+        } catch (e) {
+          shieldWarning = 'Shields failed to arm: $e';
+        }
+      }
+      if (shieldStatus.multiWindow) {
+        shieldWarning = [
+          ?shieldWarning,
+          'Multi-window is active — pull-back still applies OS-wide.',
+        ].join(' ');
+      }
+    }
+
     active = FocusSession(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       plannedDuration: selectedDuration,
@@ -122,6 +157,7 @@ class SessionController extends ChangeNotifier {
 
   Future<void> _finish(SessionOutcome outcome) async {
     _cancelTimers();
+    await _disarmShields();
     final session = active;
     if (session == null) return;
     session.endedAt = DateTime.now();
@@ -133,13 +169,23 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void returnHome() {
+  Future<void> returnHome() async {
     _cancelTimers();
+    await _disarmShields();
     active = null;
     remaining = Duration.zero;
     emergencyRemaining = Duration.zero;
     phase = SessionPhase.idle;
     notifyListeners();
+  }
+
+  Future<void> _disarmShields() async {
+    if (!AndroidShields.isAndroid) return;
+    try {
+      await AndroidShields.stopShields();
+    } catch (_) {
+      // Best-effort disarm.
+    }
   }
 
   void _cancelTimers() {
@@ -153,6 +199,8 @@ class SessionController extends ChangeNotifier {
   @override
   void dispose() {
     _cancelTimers();
+    // Fire-and-forget; dispose can't be async.
+    unawaited(_disarmShields());
     super.dispose();
   }
 }

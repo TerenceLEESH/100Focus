@@ -1,0 +1,123 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+/// Dart face of M3 hybrid Android shields (Usage Access pull-back + dialer
+/// exemption + DND priority + Wellbeing helper + optional Lock Task).
+class AndroidShields {
+  AndroidShields._();
+
+  static const _channel = MethodChannel('com.hundredfocus.app/android_lock');
+
+  static bool get isAndroid => !kIsWeb && Platform.isAndroid;
+
+  static Future<AndroidShieldStatus> getStatus() async {
+    if (!isAndroid) return AndroidShieldStatus.unsupported;
+    try {
+      final raw = await _channel.invokeMapMethod<String, Object?>('getStatus');
+      if (raw == null) return AndroidShieldStatus.unsupported;
+      return AndroidShieldStatus.fromMap(raw);
+    } on PlatformException {
+      return AndroidShieldStatus.unsupported;
+    }
+  }
+
+  static Future<void> openUsageAccessSettings() async {
+    if (!isAndroid) return;
+    await _channel.invokeMethod<void>('openUsageAccessSettings');
+  }
+
+  static Future<void> openNotificationPolicySettings() async {
+    if (!isAndroid) return;
+    await _channel.invokeMethod<void>('openNotificationPolicySettings');
+  }
+
+  static Future<bool> openWellbeingFocusMode() async {
+    if (!isAndroid) return false;
+    return await _channel.invokeMethod<bool>('openWellbeingFocusMode') ?? false;
+  }
+
+  static Future<void> openAppSettings() async {
+    if (!isAndroid) return;
+    await _channel.invokeMethod<void>('openAppSettings');
+  }
+
+  static Future<void> startShields() async {
+    if (!isAndroid) return;
+    await _channel.invokeMethod<void>('startShields');
+  }
+
+  static Future<void> stopShields() async {
+    if (!isAndroid) return;
+    await _channel.invokeMethod<void>('stopShields');
+  }
+
+  static Future<bool> startLockTask() async {
+    if (!isAndroid) return false;
+    return await _channel.invokeMethod<bool>('startLockTask') ?? false;
+  }
+
+  static Future<bool> stopLockTask() async {
+    if (!isAndroid) return false;
+    return await _channel.invokeMethod<bool>('stopLockTask') ?? false;
+  }
+}
+
+class AndroidShieldStatus {
+  const AndroidShieldStatus({
+    required this.supported,
+    required this.usageAccess,
+    required this.notificationPolicyAccess,
+    required this.dialerPackage,
+    required this.multiWindow,
+    required this.lockTaskActive,
+  });
+
+  final bool supported;
+  final bool usageAccess;
+  final bool notificationPolicyAccess;
+  final String? dialerPackage;
+  final bool multiWindow;
+  final bool lockTaskActive;
+
+  static const unsupported = AndroidShieldStatus(
+    supported: false,
+    usageAccess: false,
+    notificationPolicyAccess: false,
+    dialerPackage: null,
+    multiWindow: false,
+    lockTaskActive: false,
+  );
+
+  factory AndroidShieldStatus.fromMap(Map<String, Object?> map) {
+    return AndroidShieldStatus(
+      supported: map['shieldsSupported'] == true,
+      usageAccess: map['usageAccess'] == true,
+      notificationPolicyAccess: map['notificationPolicyAccess'] == true,
+      dialerPackage: map['dialerPackage'] as String?,
+      multiWindow: map['multiWindow'] == true,
+      lockTaskActive: map['lockTaskActive'] == true,
+    );
+  }
+
+  bool get readyForCommit => supported && usageAccess;
+
+  AndroidShieldStatus copyWith({
+    bool? usageAccess,
+    bool? notificationPolicyAccess,
+    String? dialerPackage,
+    bool? multiWindow,
+    bool? lockTaskActive,
+  }) {
+    return AndroidShieldStatus(
+      supported: supported,
+      usageAccess: usageAccess ?? this.usageAccess,
+      notificationPolicyAccess:
+          notificationPolicyAccess ?? this.notificationPolicyAccess,
+      dialerPackage: dialerPackage ?? this.dialerPackage,
+      multiWindow: multiWindow ?? this.multiWindow,
+      lockTaskActive: lockTaskActive ?? this.lockTaskActive,
+    );
+  }
+}
