@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
-/// Original Mega Man–inspired B&W pixel hero (helmet + cannon arm).
-/// Not Capcom IP — original silhouette for 100Focus.
+/// Original schoolboy pixel hero inspired by Nobita's silhouette cues
+/// (round face, glasses, short hair, kid proportions).
+/// Not Fujiko / Doraemon IP — original 8-bit sprite for 100Focus.
 class PixelMan extends StatefulWidget {
   const PixelMan({
     super.key,
@@ -56,7 +57,8 @@ class _PixelManState extends State<PixelMan>
     return AnimatedBuilder(
       animation: _idle,
       builder: (context, _) {
-        final bounce = widget.animate ? Curves.easeInOut.transform(_idle.value) : 0.0;
+        final bounce =
+            widget.animate ? Curves.easeInOut.transform(_idle.value) : 0.0;
         final frame = _idle.value > 0.5 ? 1 : 0;
         return Transform.translate(
           offset: Offset(0, -3 * bounce),
@@ -75,47 +77,52 @@ class _PixelManPainter extends CustomPainter {
 
   final int frame;
 
-  // 16x18 grid. 0 empty, 1 outline/black, 2 white, 3 mid-gray
+  // 16x18 grid. 0 empty, 1 black, 2 white, 3 mid-gray
+  // Big round head + bowl hair + round glasses + schoolboy body.
   static const _f0 = <int>[
-    // row-major 16 wide
+    // hair bowl
     0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,
+    0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,
+    0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,
+    // face + glasses
+    0,0,1,2,2,2,2,2,2,2,2,1,0,0,0,0,
+    0,0,1,2,1,1,2,2,1,1,2,1,0,0,0,0, // lens tops
+    0,0,1,2,1,2,1,1,2,1,2,1,0,0,0,0, // pupils + bridge
+    0,0,1,2,1,1,2,2,1,1,2,1,0,0,0,0, // lens bottoms
+    0,0,1,2,2,2,2,2,2,2,2,1,0,0,0,0,
+    0,0,0,1,2,2,1,1,2,2,1,0,0,0,0,0, // cheeks / mouth hint
+    0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0, // chin / neck
+    // shirt
     0,0,0,1,2,2,2,2,2,2,1,0,0,0,0,0,
     0,0,1,2,2,2,2,2,2,2,2,1,0,0,0,0,
-    0,0,1,2,1,1,2,2,1,1,2,1,0,0,0,0,
-    0,0,1,2,1,3,2,2,1,3,2,1,0,0,0,0,
     0,0,1,2,2,2,2,2,2,2,2,1,0,0,0,0,
-    0,0,0,1,2,2,1,1,2,2,1,0,0,0,0,0,
-    0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,
-    0,0,0,1,2,2,2,2,2,2,1,1,1,0,0,0, // cannon start
-    0,0,1,2,2,2,2,2,2,2,2,2,2,1,0,0,
-    0,0,1,2,2,2,2,2,2,2,1,1,1,0,0,0,
-    0,0,1,2,2,2,2,2,2,2,1,0,0,0,0,0,
-    0,0,0,1,2,2,1,1,2,2,1,0,0,0,0,0,
-    0,0,0,1,2,1,0,0,1,2,1,0,0,0,0,0,
-    0,0,0,1,1,1,0,0,1,1,1,0,0,0,0,0,
+    // shorts
+    0,0,0,1,3,3,1,1,3,3,1,0,0,0,0,0,
+    0,0,0,1,3,3,1,1,3,3,1,0,0,0,0,0,
+    // legs / shoes
     0,0,0,1,2,1,0,0,1,2,1,0,0,0,0,0,
     0,0,0,1,1,1,0,0,1,1,1,0,0,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
   ];
 
-  // Frame 1: legs apart / walk-in-place
+  // Frame 1: walk-in-place (legs apart)
   static const _f1 = <int>[
     0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,
-    0,0,0,1,2,2,2,2,2,2,1,0,0,0,0,0,
+    0,0,0,1,1,1,1,1,1,1,1,0,0,0,0,0,
+    0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,
     0,0,1,2,2,2,2,2,2,2,2,1,0,0,0,0,
     0,0,1,2,1,1,2,2,1,1,2,1,0,0,0,0,
-    0,0,1,2,1,3,2,2,1,3,2,1,0,0,0,0,
+    0,0,1,2,1,2,1,1,2,1,2,1,0,0,0,0,
+    0,0,1,2,1,1,2,2,1,1,2,1,0,0,0,0,
     0,0,1,2,2,2,2,2,2,2,2,1,0,0,0,0,
     0,0,0,1,2,2,1,1,2,2,1,0,0,0,0,0,
     0,0,0,0,1,1,2,2,1,1,0,0,0,0,0,0,
-    0,0,0,1,2,2,2,2,2,2,1,1,1,0,0,0,
-    0,0,1,2,2,2,2,2,2,2,2,2,2,1,0,0,
-    0,0,1,2,2,2,2,2,2,2,1,1,1,0,0,0,
-    0,0,1,2,2,2,2,2,2,2,1,0,0,0,0,0,
-    0,0,0,1,2,2,1,1,2,2,1,0,0,0,0,0,
+    0,0,0,1,2,2,2,2,2,2,1,0,0,0,0,0,
+    0,0,1,2,2,2,2,2,2,2,2,1,0,0,0,0,
+    0,0,1,2,2,2,2,2,2,2,2,1,0,0,0,0,
+    0,0,0,1,3,3,1,1,3,3,1,0,0,0,0,0,
+    0,0,0,1,3,3,1,1,3,3,1,0,0,0,0,0,
     0,0,1,2,1,0,0,0,0,1,2,1,0,0,0,0,
-    0,1,1,1,0,0,0,0,0,0,1,1,1,0,0,0,
-    0,1,2,1,0,0,0,0,0,0,1,2,1,0,0,0,
     0,1,1,1,0,0,0,0,0,0,1,1,1,0,0,0,
     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
   ];
