@@ -9,10 +9,11 @@ void main() {
   testWidgets('shows onboarding brand and honesty copy', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const HundredFocusApp());
-    await tester.pumpAndSettle();
+    // PixelMan idle animation loops forever — avoid pumpAndSettle.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.textContaining('100'), findsWidgets);
-    expect(find.textContaining('Focus'), findsWidgets);
+    expect(find.textContaining('100Focus'), findsWidgets);
     expect(
       find.textContaining('cannot true PIN-lock'),
       findsOneWidget,
