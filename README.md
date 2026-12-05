@@ -4,7 +4,7 @@ Hard-commitment focus sessions for **iOS + Android** (fold-aware). Incoming phon
 
 **Package name:** `com.hundredfocus.app`  
 **Dart package:** `hundred_focus`  
-**MVP milestone:** M3 — Android hybrid blockers (Usage Access pull-back)
+**MVP milestone:** M3 — Android hybrid blockers (Usage Access + Fibonacci reminders)
 
 ## Product promise (honest)
 
@@ -26,7 +26,7 @@ Known OS escape hatches remain: revoke Usage Access / special access, force-stop
 | Android hardness | Hybrid (Play-safer) — not Accessibility-primary, not Samsung-only |
 | Calls | Allowed (dialer package exempt) |
 | Messages / SMS | Silent (DND priority when policy access granted) |
-| FaceTime / other chat | Blocked with distraction apps via pull-back |
+| FaceTime / other chat | Counted as distraction; Fibonacci reminders |
 
 ## Run locally
 
