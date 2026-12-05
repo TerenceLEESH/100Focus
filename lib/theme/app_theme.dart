@@ -1,4 +1,3 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 8-bit monochrome palette (black / white / gray).
@@ -22,6 +21,9 @@ abstract final class FocusColors {
   static const completed = white;
 }
 
+/// Bundled Press Start 2P (OFL) — not fetched at runtime.
+const String kPixelFontFamily = 'PressStart2P';
+
 ThemeData buildFocusTheme() {
   TextStyle pixel(
     double size, {
@@ -30,7 +32,8 @@ ThemeData buildFocusTheme() {
     double height = 1.35,
     double letterSpacing = 0,
   }) =>
-      GoogleFonts.pressStart2p(
+      TextStyle(
+        fontFamily: kPixelFontFamily,
         fontSize: size,
         color: color,
         fontWeight: weight,
@@ -57,6 +60,7 @@ ThemeData buildFocusTheme() {
   return ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
+    fontFamily: kPixelFontFamily,
     scaffoldBackgroundColor: FocusColors.black,
     colorScheme: const ColorScheme.dark(
       surface: FocusColors.elevated,
