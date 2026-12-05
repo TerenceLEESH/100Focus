@@ -122,21 +122,6 @@ class _AndroidShieldSetupScreenState extends State<AndroidShieldSetupScreen>
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
-                  const SizedBox(height: 18),
-                  Text(
-                    'OPTIONAL HELPERS',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          letterSpacing: 1,
-                        ),
-                  ),
-                  const SizedBox(height: 10),
-                  PixelButton(
-                    label: 'OPEN DIGITAL WELLBEING',
-                    filled: false,
-                    onPressed: () async {
-                      await AndroidShields.openWellbeingFocusMode();
-                    },
-                  ),
                   const SizedBox(height: 20),
                   Text(
                     'KNOWN ESCAPE HATCHES',

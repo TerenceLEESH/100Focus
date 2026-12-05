@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Dart face of M3 hybrid Android shields (Usage Access pull-back + dialer
-/// exemption + DND priority + Wellbeing helper + optional Lock Task).
+/// exemption + DND priority).
 class AndroidShields {
   AndroidShields._();
 
@@ -33,16 +33,6 @@ class AndroidShields {
     await _channel.invokeMethod<void>('openNotificationPolicySettings');
   }
 
-  static Future<bool> openWellbeingFocusMode() async {
-    if (!isAndroid) return false;
-    return await _channel.invokeMethod<bool>('openWellbeingFocusMode') ?? false;
-  }
-
-  static Future<void> openAppSettings() async {
-    if (!isAndroid) return;
-    await _channel.invokeMethod<void>('openAppSettings');
-  }
-
   static Future<void> startShields() async {
     if (!isAndroid) return;
     await _channel.invokeMethod<void>('startShields');
@@ -53,15 +43,6 @@ class AndroidShields {
     await _channel.invokeMethod<void>('stopShields');
   }
 
-  static Future<bool> startLockTask() async {
-    if (!isAndroid) return false;
-    return await _channel.invokeMethod<bool>('startLockTask') ?? false;
-  }
-
-  static Future<bool> stopLockTask() async {
-    if (!isAndroid) return false;
-    return await _channel.invokeMethod<bool>('stopLockTask') ?? false;
-  }
 }
 
 class AndroidShieldStatus {

@@ -63,8 +63,6 @@ flutter test
 - Foreground `FocusMonitorService` using Usage Access; pulls 100Focus forward when a non-allowlisted app is focused
 - Default dialer / phone stack exemption for incoming calls
 - Optional DND priority filter (Messages quieter when policy access granted)
-- Digital Wellbeing helper deeplink
-- Optional Lock Task (pin) API
 - Multi-window awareness (warn; shields stay OS-wide)
 - In-app shield setup screen + escape-hatch copy
 

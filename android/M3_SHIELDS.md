@@ -10,10 +10,6 @@ Play-safer path (not Accessibility-primary, not Device Owner).
 5. If **Notification policy access** is granted, interruption filter is set to **PRIORITY** for the session (helps quiet Message banners; calls still depend on user DND rules).
 6. On session end / emergency break / dispose → stop service and restore interruption filter ALL.
 
-## Optional helpers
-- Digital Wellbeing / Focus Mode settings deeplink
-- `startLockTask` / `stopLockTask` for user-initiated screen pinning
-
 ## Escape hatches (document honestly)
 - Revoke Usage Access or DND policy
 - Force-stop / uninstall / Safe Mode / reboot

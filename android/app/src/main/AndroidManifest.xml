@@ -58,7 +58,5 @@
         <intent>
             <action android:name="android.intent.action.DIAL"/>
         </intent>
-        <package android:name="com.google.android.apps.wellbeing" />
-        <package android:name="com.samsung.android.forest" />
     </queries>
 </manifest>

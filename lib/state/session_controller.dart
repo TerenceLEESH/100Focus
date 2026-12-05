@@ -54,7 +54,7 @@ class SessionController extends ChangeNotifier {
   }
 
   /// Starts Commit mode. On Android, arms hybrid shields when Usage Access is on.
-  Future<void> startCommitSession({bool preferLockTask = false}) async {
+  Future<void> startCommitSession() async {
     _cancelTimers();
     shieldWarning = null;
     await refreshShieldStatus();
@@ -66,9 +66,6 @@ class SessionController extends ChangeNotifier {
       } else {
         try {
           await AndroidShields.startShields();
-          if (preferLockTask) {
-            await AndroidShields.startLockTask();
-          }
         } catch (e) {
           shieldWarning = 'Shields failed to arm: $e';
         }

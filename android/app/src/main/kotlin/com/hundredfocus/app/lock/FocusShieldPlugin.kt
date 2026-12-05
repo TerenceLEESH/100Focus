@@ -3,10 +3,8 @@ package com.hundredfocus.app.lock
 import android.app.Activity
 import android.app.AppOpsManager
 import android.app.NotificationManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
@@ -18,7 +16,7 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * Hybrid (Play-safer) shield bridge for M3.
- * Usage Access pull-back + dialer exemption + DND priority + Wellbeing helper + optional Lock Task.
+ * Usage Access pull-back + dialer exemption + DND priority.
  */
 class FocusShieldPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware {
     private lateinit var channel: MethodChannel
@@ -68,11 +66,6 @@ class FocusShieldPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activi
                 openDndAccess(ctx)
                 result.success(true)
             }
-            "openWellbeingFocusMode" -> result.success(openWellbeing(ctx))
-            "openAppSettings" -> {
-                openAppDetails(ctx)
-                result.success(true)
-            }
             "startShields" -> {
                 startShields(ctx)
                 result.success(true)
@@ -81,8 +74,6 @@ class FocusShieldPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activi
                 stopShields(ctx)
                 result.success(true)
             }
-            "startLockTask" -> result.success(startLockTask())
-            "stopLockTask" -> result.success(stopLockTask())
             "getDialerPackage" -> result.success(ShieldAllowlist.resolveDialerPackage(ctx))
             else -> result.notImplemented()
         }
@@ -96,7 +87,7 @@ class FocusShieldPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activi
             "notificationPolicyAccess" to hasDndAccess(ctx),
             "dialerPackage" to ShieldAllowlist.resolveDialerPackage(ctx),
             "multiWindow" to (act?.isInMultiWindowMode == true),
-            "lockTaskActive" to (act?.isInLockTaskMode() == true),
+            "lockTaskActive" to false,
             "shieldsSupported" to true,
         )
     }
@@ -139,37 +130,6 @@ class FocusShieldPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activi
         ctx.startActivity(intent)
     }
 
-    private fun openAppDetails(ctx: Context) {
-        val intent = Intent(
-            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            Uri.fromParts("package", ctx.packageName, null),
-        ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-        ctx.startActivity(intent)
-    }
-
-    private fun openWellbeing(ctx: Context): Boolean {
-        val candidates = listOf(
-            Intent().setComponent(
-                ComponentName(
-                    "com.google.android.apps.wellbeing",
-                    "com.google.android.apps.wellbeing.settings.TopLevelSettingsActivity",
-                ),
-            ),
-            Intent(Intent.ACTION_MAIN).setPackage("com.google.android.apps.wellbeing"),
-            Intent(Settings.ACTION_SETTINGS),
-        )
-        for (base in candidates) {
-            try {
-                val intent = Intent(base).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                ctx.startActivity(intent)
-                return true
-            } catch (_: Exception) {
-                // try next
-            }
-        }
-        return false
-    }
-
     private fun startShields(ctx: Context) {
         applyDndPriority(ctx, enable = true)
         FocusMonitorService.start(ctx)
@@ -178,7 +138,6 @@ class FocusShieldPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activi
     private fun stopShields(ctx: Context) {
         FocusMonitorService.stop(ctx)
         applyDndPriority(ctx, enable = false)
-        stopLockTask()
     }
 
     private fun applyDndPriority(ctx: Context, enable: Boolean) {
@@ -186,46 +145,12 @@ class FocusShieldPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activi
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         try {
             if (enable) {
-                // Priority / calls-capable filter: suppress noisy banners; calls can still alert
-                // depending on user DND config. Better than full silence for our calls-OK policy.
                 nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
             } else {
                 nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
             }
         } catch (_: SecurityException) {
             // Policy revoked mid-session.
-        }
-    }
-
-    private fun startLockTask(): Boolean {
-        val act = activity ?: return false
-        return try {
-            act.startLockTask()
-            true
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    private fun stopLockTask(): Boolean {
-        val act = activity ?: return false
-        return try {
-            if (act.isInLockTaskMode()) {
-                act.stopLockTask()
-            }
-            true
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    private fun Activity.isInLockTaskMode(): Boolean {
-        val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            am.lockTaskModeState != android.app.ActivityManager.LOCK_TASK_MODE_NONE
-        } else {
-            @Suppress("DEPRECATION")
-            am.isInLockTaskMode
         }
     }
 
