@@ -4,7 +4,6 @@ import '../models/session.dart';
 import '../state/session_controller.dart';
 import '../widgets/fold_scaffold.dart';
 import '../widgets/pixel_chrome.dart';
-import '../widgets/pixel_pointer.dart';
 
 class EmergencyExitScreen extends StatefulWidget {
   const EmergencyExitScreen({super.key, required this.controller});
@@ -91,7 +90,15 @@ class _ConfirmStep extends StatelessWidget {
           style: Theme.of(context).textTheme.headlineMedium,
         ),
         const SizedBox(height: 16),
-        const Center(child: PixelPointer(size: 176)),
+        const Center(
+          child: Image(
+            image: AssetImage('assets/images/end_focus_muscle.png'),
+            height: 168,
+            filterQuality: FilterQuality.none,
+            isAntiAlias: false,
+            gaplessPlayback: true,
+          ),
+        ),
         const SizedBox(height: 14),
         Text(
           'Marks session BROKEN. Quitting is slow on purpose.',
