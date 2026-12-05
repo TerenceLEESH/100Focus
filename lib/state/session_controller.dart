@@ -51,8 +51,7 @@ class SessionController extends ChangeNotifier {
           phase != SessionPhase.emergencyPhrase) {
         return;
       }
-      distractionNudge =
-          'HEY — GET BACK TO FOCUS.\nAway reminder — distracted by ${nudge.fromPackage}.';
+      distractionNudge = 'HEY — GET BACK TO FOCUS.';
       notifyListeners();
     });
   }

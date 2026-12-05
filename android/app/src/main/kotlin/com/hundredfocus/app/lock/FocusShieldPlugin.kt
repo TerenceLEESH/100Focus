@@ -190,7 +190,7 @@ class FocusShieldPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activi
         val payload = mapOf(
             "type" to "pulled_back",
             "fromPackage" to fromPackage,
-            "message" to "Hey — get back to focus. Distracted by $fromPackage.",
+            "message" to "Hey — get back to focus.",
         )
         activity?.runOnUiThread {
             eventSink?.success(payload)

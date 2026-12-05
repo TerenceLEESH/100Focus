@@ -184,15 +184,14 @@ class FocusMonitorService : Service() {
             4 -> "Focus is waiting"
             else -> "Last nudge — get back"
         }
-        val body =
-            "Away ${totalMinutes}m (+${gapMinutes}m). Distracted by $fromPackage. Tap to return."
+        val body = "Away ${totalMinutes}m — tap to get back to focus."
         val notification = NotificationCompat.Builder(this, CHANNEL_NUDGE)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
-                    "Reminder $step/${REMINDER_GAPS_MIN.size}: you left Commit. " +
-                        "Fibonacci schedule 5→3→2→1→1 min. Come back to 100Focus.",
+                    "Reminder $step/${REMINDER_GAPS_MIN.size}: you left your Commit session. " +
+                        "Come back to 100Focus and keep focusing.",
                 ),
             )
             .setSmallIcon(R.mipmap.ic_launcher)
