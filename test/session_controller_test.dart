@@ -19,24 +19,22 @@ void main() {
 
   tearDown(() => controller.dispose());
 
-  test('starts commit session and counts down phase', () {
+  test('starts commit session and counts down phase', () async {
     controller.setDuration(const Duration(minutes: 25));
-    controller.startCommitSession();
+    await controller.startCommitSession();
     expect(controller.phase, SessionPhase.active);
     expect(controller.active, isNotNull);
     expect(controller.remaining, const Duration(minutes: 25));
   });
 
   test('emergency exit requires phrase and marks BROKEN', () async {
-    controller.startCommitSession();
+    await controller.startCommitSession();
     controller.beginEmergencyExit();
     expect(controller.phase, SessionPhase.emergencyConfirm);
 
     controller.confirmEmergencyIntent();
-    expect(controller.phase, SessionPhase.emergencyWait);
+    expect(controller.phase, SessionPhase.emergencyPhrase);
 
-    // Jump wait by finishing phrase path directly after forcing phase.
-    controller.phase = SessionPhase.emergencyPhrase;
     final ok = await controller.submitEmergencyPhrase('wrong');
     expect(ok, isFalse);
     expect(controller.phase, SessionPhase.emergencyPhrase);
@@ -50,10 +48,19 @@ void main() {
     expect(controller.history, isNotEmpty);
   });
 
-  test('cancel emergency returns to active', () {
-    controller.startCommitSession();
+  test('cancel emergency returns to active', () async {
+    await controller.startCommitSession();
     controller.beginEmergencyExit();
     controller.cancelEmergencyExit();
     expect(controller.phase, SessionPhase.active);
+  });
+
+  test('distraction nudge can be cleared', () async {
+    await controller.startCommitSession();
+    controller.distractionNudge = 'STILL FOCUSING — your Commit is running.';
+    controller.notifyListeners();
+    expect(controller.distractionNudge, isNotNull);
+    controller.clearDistractionNudge();
+    expect(controller.distractionNudge, isNull);
   });
 }

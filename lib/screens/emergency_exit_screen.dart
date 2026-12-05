@@ -25,12 +25,6 @@ class _EmergencyExitScreenState extends State<EmergencyExitScreen> {
     super.dispose();
   }
 
-  String _format(Duration d) {
-    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return '$m:$s';
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = widget.controller;
@@ -52,11 +46,9 @@ class _EmergencyExitScreenState extends State<EmergencyExitScreen> {
           child: switch (c.phase) {
             SessionPhase.emergencyConfirm =>
               _ConfirmStep(onConfirm: c.confirmEmergencyIntent),
-            SessionPhase.emergencyWait => _WaitStep(
-                remaining: c.emergencyRemaining,
-                format: _format,
-              ),
-            SessionPhase.emergencyPhrase => _PhraseStep(
+            // Legacy wait phase (removed) — skip straight to phrase UI.
+            SessionPhase.emergencyWait || SessionPhase.emergencyPhrase =>
+              _PhraseStep(
                 controller: _phrase,
                 error: _error,
                 onSubmit: () async {
@@ -94,7 +86,7 @@ class _ConfirmStep extends StatelessWidget {
         const Center(child: EndFocusMuscle(height: 168)),
         const SizedBox(height: 14),
         Text(
-          'Marks session BROKEN. Quitting is slow on purpose.',
+          'Marks session BROKEN. Next step: type the confirm phrase.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const Spacer(),
@@ -102,40 +94,6 @@ class _ConfirmStep extends StatelessWidget {
           label: 'YES - CONTINUE',
           onPressed: onConfirm,
         ),
-      ],
-    );
-  }
-}
-
-class _WaitStep extends StatelessWidget {
-  const _WaitStep({required this.remaining, required this.format});
-
-  final Duration remaining;
-  final String Function(Duration) format;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const Spacer(),
-        Text(
-          'WAIT',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        const SizedBox(height: 16),
-        Text(
-          format(remaining),
-          style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'Wrong-password energy.',
-          style: Theme.of(context).textTheme.bodyMedium,
-          textAlign: TextAlign.center,
-        ),
-        const Spacer(flex: 2),
       ],
     );
   }
