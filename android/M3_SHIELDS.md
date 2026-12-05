@@ -6,7 +6,7 @@ Play-safer path (not Accessibility-primary, not Device Owner).
 1. User grants **Usage Access** (+ notifications for other-app reminders).
 2. On **Start Commit**, `FocusMonitorService` runs as a foreground service.
 3. Every ~900ms it reads recent UsageEvents and branches:
-   - **Home / launcher** (e.g. Samsung One UI) → **pull 100Focus back** immediately
+   - **Home / launcher** (e.g. Samsung One UI) → **pull 100Focus back** via `AppTask.moveToFront` + `startActivity` (BAL-safe); full-screen notification fallback if OEM blocks both
    - **Other apps** (Instagram, Chrome, …) → Fibonacci **reminders** only (gaps **5 → 3 → 2 → 1 → 1** min at cumulative **5 / 8 / 10 / 11 / 12** min away); tap to return — no auto pull-back
    - **Dialer / phone / SystemUI / settings** → exempt / pause (incoming calls still work)
 4. Away-app reminder clock pauses on allowlisted packages and **resets** when 100Focus is foreground again.

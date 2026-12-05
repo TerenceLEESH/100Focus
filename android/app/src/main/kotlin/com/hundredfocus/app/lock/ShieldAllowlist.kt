@@ -31,8 +31,8 @@ object ShieldAllowlist {
             ),
         )
 
-        // Always allow system UI / permission controllers so settings aren't bricked mid-grant.
-        // Note: home launchers are intentionally excluded (see [isHomeLauncher]).
+        // System UI / permission controllers so settings aren't bricked mid-grant.
+        // Home launchers intentionally excluded (see [isHomeLauncher]).
         allowed.addAll(
             listOf(
                 "com.android.systemui",
@@ -42,7 +42,7 @@ object ShieldAllowlist {
                 "com.google.android.packageinstaller",
                 "com.android.packageinstaller",
                 "com.google.android.apps.wellbeing",
-                "com.samsung.android.forest", // Digital Wellbeing on some Samsung builds
+                "com.samsung.android.forest",
             ),
         )
 
@@ -55,6 +55,9 @@ object ShieldAllowlist {
      */
     fun isHomeLauncher(context: Context, pkg: String): Boolean {
         if (pkg == context.packageName) return false
+        // Fast path: known OEM launchers (works even when package visibility hides resolve).
+        if (pkg in KNOWN_LAUNCHERS || looksLikeLauncherPackage(pkg)) return true
+
         return try {
             val pm = context.packageManager
             val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
@@ -66,12 +69,9 @@ object ShieldAllowlist {
 
             @Suppress("DEPRECATION")
             val homes = pm.queryIntentActivities(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
-            if (homes.any { it.activityInfo.packageName == pkg }) return true
-
-            // OEM fallbacks if resolve/query misses (rare).
-            pkg in KNOWN_LAUNCHERS
+            homes.any { it.activityInfo.packageName == pkg }
         } catch (_: Exception) {
-            pkg in KNOWN_LAUNCHERS
+            false
         }
     }
 
@@ -81,6 +81,15 @@ object ShieldAllowlist {
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun looksLikeLauncherPackage(pkg: String): Boolean {
+        val lower = pkg.lowercase()
+        return lower.endsWith(".launcher") ||
+            lower.endsWith(".launcher2") ||
+            lower.endsWith(".launcher3") ||
+            lower.contains(".launcher.") ||
+            (lower.endsWith(".home") && lower.contains("miui"))
     }
 
     private fun packageExists(context: Context, pkg: String): Boolean {
@@ -93,7 +102,10 @@ object ShieldAllowlist {
     }
 
     private val KNOWN_LAUNCHERS = setOf(
-        "com.sec.android.app.launcher", // Samsung One UI
+        "com.sec.android.app.launcher", // Samsung One UI Home
+        "com.sec.android.app.twlauncher",
+        "com.samsung.android.app.launcher",
+        "com.samsung.android.launcher",
         "com.google.android.apps.nexuslauncher",
         "com.android.launcher",
         "com.android.launcher3",
@@ -108,8 +120,10 @@ object ShieldAllowlist {
         "com.motorola.launcher3",
         "com.sonyericsson.home",
         "com.asus.launcher",
-        "com.teslacoilsw.launcher", // Nova
+        "com.teslacoilsw.launcher",
         "com.microsoft.launcher",
         "com.actionlauncher.playstore",
+        "com.realme.launcher",
+        "com.transsion.hilauncher",
     )
 }

@@ -1,5 +1,6 @@
 package com.hundredfocus.app.lock
 
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -17,6 +18,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.hundredfocus.app.MainActivity
@@ -166,29 +168,102 @@ class FocusMonitorService : Service() {
                 FocusShieldPlugin.emitPulledBack("home")
                 return@Runnable
             }
-            // Only pull if still on home (or unknown); if they opened another
-            // app, let the Fibonacci path handle it.
+            // If UsageStats already shows a non-home distraction app, skip —
+            // Fibonacci path owns that case.
             if (still != null &&
                 still != packageName &&
                 still !in allow &&
                 !ShieldAllowlist.isHomeLauncher(this, still)
             ) {
+                Log.i(TAG, "skip home pull; foreground is $still")
                 return@Runnable
             }
-            val intent = Intent(this, MainActivity::class.java).apply {
-                addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
-                )
-                putExtra(EXTRA_PULLED_BACK, true)
-                putExtra(EXTRA_FROM_PACKAGE, "home")
-            }
-            startActivity(intent)
+            Log.i(TAG, "home pull-back (still=$still)")
+            bringOwnTaskToFront(fromLabel = "home")
         }
         pendingHomePull = task
-        // Tiny delay so the home transition settles before we reclaim focus.
+        // Small delay so the home transition settles, then reclaim focus.
         handler.postDelayed(task, HOME_PULL_DELAY_MS)
+    }
+
+    /**
+     * Bring 100Focus forward. Prefer [ActivityManager.AppTask.moveToFront]
+     * (works from an FGS when [startActivity] is blocked by BAL rules).
+     */
+    private fun bringOwnTaskToFront(fromLabel: String) {
+        FocusShieldPlugin.emitPulledBack(fromLabel)
+
+        var moved = false
+        try {
+            val am = getSystemService(ACTIVITY_SERVICE) as ActivityManager
+            val tasks = am.appTasks
+            if (tasks.isNotEmpty()) {
+                tasks[0].moveToFront()
+                moved = true
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "AppTask.moveToFront failed", e)
+        }
+
+        val launch = Intent(this, MainActivity::class.java).apply {
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED,
+            )
+            putExtra(EXTRA_PULLED_BACK, true)
+            putExtra(EXTRA_FROM_PACKAGE, fromLabel)
+        }
+
+        // Always try startActivity as well (some OEMs need both).
+        try {
+            startActivity(launch)
+            moved = true
+        } catch (e: Exception) {
+            Log.w(TAG, "startActivity pull-back failed", e)
+        }
+
+        // If BAL still blocked us, fire a full-screen / high-priority nudge
+        // so the user (or the system) can bring Focus back.
+        if (!moved || !isOwnAppForeground()) {
+            postHomePullNotification(launch)
+        }
+    }
+
+    private fun isOwnAppForeground(): Boolean {
+        return currentForegroundPackage() == packageName
+    }
+
+    private fun postHomePullNotification(launch: Intent) {
+        ensureChannels()
+        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return
+        val pi = PendingIntent.getActivity(
+            this,
+            90,
+            launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(this, CHANNEL_NUDGE)
+            .setContentTitle("Back to focus")
+            .setContentText("Home detected — tap to return to Commit.")
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentIntent(pi)
+            .setFullScreenIntent(pi, true)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(Notification.CATEGORY_ALARM)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .build()
+        getSystemService(NotificationManager::class.java)
+            ?.notify(NOTIF_HOME_PULL_ID, notification)
+
+        // Also try sending the PendingIntent directly (sometimes bypasses BAL).
+        try {
+            pi.send()
+        } catch (e: Exception) {
+            Log.w(TAG, "PendingIntent.send failed", e)
+        }
     }
 
     private fun pauseDistractionSegment(now: Long) {
@@ -328,6 +403,7 @@ class FocusMonitorService : Service() {
             stopForeground(true)
         }
         val nm = getSystemService(NotificationManager::class.java)
+        nm?.cancel(NOTIF_HOME_PULL_ID)
         for (i in 0..REMINDER_GAPS_MIN.size) {
             nm?.cancel(NOTIF_NUDGE_ID_BASE + i)
         }
@@ -335,6 +411,7 @@ class FocusMonitorService : Service() {
     }
 
     companion object {
+        private const val TAG = "FocusMonitor"
         const val ACTION_STOP = "com.hundredfocus.app.lock.STOP"
         const val EXTRA_PULLED_BACK = "pulled_back"
         const val EXTRA_FROM_PACKAGE = "from_package"
@@ -343,9 +420,10 @@ class FocusMonitorService : Service() {
         private const val CHANNEL_NUDGE = "focus_nudge_v2"
         private const val NOTIF_MONITOR_ID = 1001
         private const val NOTIF_NUDGE_ID_BASE = 1100
-        private const val POLL_MS = 900L
-        private const val HOME_PULL_DELAY_MS = 350L
-        private const val HOME_PULL_COOLDOWN_MS = 1500L
+        private const val NOTIF_HOME_PULL_ID = 1099
+        private const val POLL_MS = 700L
+        private const val HOME_PULL_DELAY_MS = 250L
+        private const val HOME_PULL_COOLDOWN_MS = 1200L
 
         /** Gaps between reminders: 5 → 3 → 2 → 1 → 1 minutes. */
         private val REMINDER_GAPS_MIN = intArrayOf(5, 3, 2, 1, 1)
