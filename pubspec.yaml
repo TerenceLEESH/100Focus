@@ -2,7 +2,7 @@ name: hundred_focus
 description: "Hard-commitment focus sessions — calls only"
 publish_to: 'none'
 
-version: 1.0.0+4
+version: 1.0.0+5
 
 environment:
   sdk: ^3.14.2
@@ -22,9 +22,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-
-  assets:
-    - assets/images/end_focus_pointer.png
 
   fonts:
     - family: PressStart2P
