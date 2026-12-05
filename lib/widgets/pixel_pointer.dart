@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 
 /// High-contrast B&W pointer sprite for the emergency confirm step.
-/// Original 8-bit art (stern bust + foreshortened finger).
+/// Muscular bust: flexed left arm + foreshortened pointing right hand.
 class PixelPointer extends StatefulWidget {
   const PixelPointer({
     super.key,
-    this.size = 160,
+    this.size = 168,
     this.animate = true,
   });
 
@@ -50,7 +50,7 @@ class _PixelPointerState extends State<PixelPointer>
         return Transform.translate(
           offset: Offset(t * 2, -t * 2),
           child: CustomPaint(
-            size: Size(widget.size, widget.size * 0.92),
+            size: Size(widget.size, widget.size * 0.9),
             painter: const _PixelPointerPainter(),
           ),
         );
@@ -62,32 +62,36 @@ class _PixelPointerState extends State<PixelPointer>
 class _PixelPointerPainter extends CustomPainter {
   const _PixelPointerPainter();
 
-  // 20x18 — 0 empty, 1 ink detail, 2 white, 3 gray (jacket)
-  static const cols = 20;
-  static const rows = 18;
+  // 24x20 — 0 empty, 1 ink detail, 2 white (skin/muscle), 3 gray (jacket)
+  static const cols = 24;
+  static const rows = 20;
   static const _grid = <int>[
-    // hair
-    0,0,0,0,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,
-    0,0,0,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,
-    0,0,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,
-    // face
-    0,0,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,
-    0,0,2,1,1,2,2,2,1,1,2,2,2,0,0,0,0,0,0,0,
-    0,0,2,1,2,2,2,2,1,2,2,2,2,0,0,0,0,0,0,0,
-    0,0,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,
-    0,0,2,2,2,1,1,1,2,2,2,2,2,0,0,0,0,0,0,0,
-    0,0,0,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,
-    // bow + neck
-    0,0,0,0,2,1,2,2,2,1,2,0,0,0,0,0,0,0,0,0,
-    0,0,0,2,1,2,1,1,1,2,1,2,0,0,0,0,0,0,0,0,
-    // jacket / chest / pointing hand (right)
-    0,0,3,3,3,2,2,2,2,2,3,3,3,0,0,2,2,0,0,0,
-    0,3,3,3,2,2,2,2,2,2,2,3,3,3,2,2,2,2,0,0,
-    0,3,3,2,2,2,2,2,2,2,2,2,3,2,2,2,2,2,2,0,
-    0,3,3,2,2,2,2,2,2,2,2,2,3,2,2,2,2,2,2,0,
-    0,3,3,3,2,2,2,2,2,2,2,3,3,0,2,2,2,2,0,0,
-    0,0,3,3,3,2,2,2,2,2,3,3,0,0,0,2,2,0,0,0,
-    0,0,0,3,3,3,3,3,3,3,3,0,0,0,0,0,0,0,0,0,
+    // 0-2 hair
+    0,0,0,0,0,0,0,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,
+    // 3-8 face
+    0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,2,1,1,2,2,2,1,1,2,2,2,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,2,1,2,2,2,2,1,2,2,2,2,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,2,2,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,2,2,2,1,1,1,2,2,2,2,2,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,0,0,0,0,0,0,0,0,0,
+    // 9-10 neck / bow
+    0,0,0,0,0,0,0,2,1,2,2,2,1,2,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,2,1,2,1,1,1,2,1,2,0,0,0,0,0,0,0,0,0,
+    // 11 shoulders: left flexed arm starts, jacket, right pointing hand
+    //     L-arm bicep--------  jacket/chest  --------R hand
+    0,0,2,2,2,0,3,3,3,2,2,2,2,2,3,3,3,0,0,2,2,0,0,0,
+    0,2,2,2,2,2,3,3,2,2,1,2,2,1,2,3,3,3,2,2,2,2,0,0,
+    2,2,2,1,2,2,3,2,2,2,2,1,1,2,2,2,3,2,2,2,2,2,2,0,
+    2,2,1,2,2,0,3,2,2,2,2,2,2,2,2,2,3,2,2,2,2,2,2,0,
+    0,2,2,2,0,0,3,3,2,2,1,2,2,1,2,3,3,0,2,2,2,2,0,0,
+    0,0,2,0,0,0,3,3,3,2,2,2,2,2,3,3,0,0,0,2,2,0,0,0,
+    // 17-19 lower torso / abs + jacket hem + left forearm curl
+    0,0,0,0,0,0,0,3,3,2,1,2,1,2,3,3,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,3,3,2,2,2,3,3,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,3,3,3,3,3,0,0,0,0,0,0,0,0,0,0,
   ];
 
   @override
@@ -104,7 +108,6 @@ class _PixelPointerPainter extends CustomPainter {
       for (var x = 0; x < cols; x++) {
         final v = _grid[y * cols + x];
         if (v == 0) continue;
-        // Ink details sit on white — draw white underlay first for eyes/mouth
         if (v == 1) {
           canvas.drawRect(
             Rect.fromLTWH(x * px, y * py, px + 0.4, py + 0.4),

@@ -91,7 +91,7 @@ class _ConfirmStep extends StatelessWidget {
           style: Theme.of(context).textTheme.headlineMedium,
         ),
         const SizedBox(height: 16),
-        const Center(child: PixelPointer(size: 152)),
+        const Center(child: PixelPointer(size: 176)),
         const SizedBox(height: 14),
         Text(
           'Marks session BROKEN. Quitting is slow on purpose.',
